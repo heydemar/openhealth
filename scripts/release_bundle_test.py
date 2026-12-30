@@ -69,6 +69,8 @@ class ReleaseBundle(unittest.TestCase):
         with zipfile.ZipFile(self.out/'source.zip') as archive:
             files = archive.namelist()
             self.assertTrue(bundle.LAB_FILES <= set(files))
+            self.assertTrue({'eslint.config.mjs', '.prettierrc.json', '.prettierignore',
+                             'scripts/source-check.mjs', 'scripts/source-check.test.mjs'} <= set(files))
             self.assertTrue({'docs/wiederanlauf.md','CONTRIBUTING.md','scripts/ops.py','scripts/setup.sh',
                              'server/index.ts','.env.example','web/index.html','LICENSE',
                              'compose.hmv.yaml','docs/heilmittelverordnung.sha256'}<=set(files))

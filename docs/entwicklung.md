@@ -98,6 +98,37 @@ function TitleDialog({ save, close }: {
   und die [Abrechnung](../scripts/billing-browser.mjs) mit Playwright und
   `TEST_DATABASE_URL` an synthetischen Fällen prüfen.
 
+## Code prüfen und formatieren
+
+Nach `npm ci` prüfen ESLint und Prettier die neuen und geänderten JavaScript- und
+TypeScript-Dateien in `web/`, `server/`, `shared/` und `scripts/` sowie die
+Konfigurationsdateien im Projektstamm. ESLint prüft auch die Hook-Regeln und die
+Barrierefreiheit von JSX. Beide Werkzeuge lassen generierte Dateien und
+Build-Ausgaben aus.
+
+| Befehl | Wirkung |
+| --- | --- |
+| `npm run lint` | Fehler und Warnungen anzeigen |
+| `npm run lint:fix` | Automatisch korrigierbare Lintfehler beheben |
+| `npm run format` | Ausgewählte Dateien mit Prettier formatieren |
+| `npm run format:check` | Formatierung ohne Schreibzugriff prüfen |
+
+Lokal zählt der Unterschied zu `HEAD`, einschließlich vorgemerkter und neuer
+Dateien. Die schreibenden Befehle bearbeiten jeweils die ganze Datei. Wenn du
+mehrere Änderungen parallel vorbereitest, kannst du einzelne Dateien angeben.
+
+```sh
+npm run lint:fix -- web/src/App.tsx shared/dates.ts
+npm run format -- web/src/App.tsx shared/dates.ts
+```
+
+[Bei Pull Requests](../.github/workflows/quality.yml) prüft GitHub den
+Unterschied zwischen dem Zielbranch und dem vorgeschlagenen Merge mit
+`npm run lint` und `npm run format:check`. Die Typprüfung läuft über das
+gesamte Projekt. Unveränderte Dateien können so schrittweise umgestellt werden.
+Die Dateiauswahl lässt sich mit `node --test scripts/source-check.test.mjs`
+in einem temporären Git-Repository testen.
+
 ## Build prüfen
 
 ```sh
