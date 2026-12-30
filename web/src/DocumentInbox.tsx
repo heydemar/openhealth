@@ -4,14 +4,13 @@ import { Form, Label } from '@/components/ui/field'
 import { FileInput, Input, NativeCheckbox } from '@/components/ui/input'
 import { ItemGroup } from '@/components/ui/item'
 import { NativeSelect } from '@/components/ui/native-select'
-import { SearchInput } from '@/components/ui/search-input'
+import { PatientPicker } from './PatientPicker'
 import {useEffect,useRef,useState} from 'react'
 import { FileUp, Files } from 'lucide-react'
 import {can} from '../../shared/access'
 import {documentExtensions,type DocumentIntake,type IntakeResult} from '../../shared/documents'
 import type {PatientSummary,User} from '../../shared/types'
 import {api,Empty,err,ErrorBox,fileApi,fullName,Loading,padDate} from './common'
-import {useDirectory} from './directory'
 import {inspectBatch,maxBatch,type LocalScan} from './document-intake'
 import './documents.css'
 
@@ -119,7 +118,6 @@ function Assign({item,me,busy,lock,decide}:{item:Item,me:User,busy:boolean,lock:
   const [scope,setScope]=useState('')
   const [confirmed,confirm]=useState(false)
   const [error,setError]=useState('')
-  const {data,error:searchError}=useDirectory(q,0,20,!target && q.trim().length>0)
   const privateWrite=can(me,'core.documents.confidential.read') && can(me,'core.documents.confidential.write')
   const mismatch=target && birthday && birthday!==target.birthDate
   const ready=!!target && birthday===target.birthDate && !!scope
@@ -152,16 +150,7 @@ function Assign({item,me,busy,lock,decide}:{item:Item,me:User,busy:boolean,lock:
       <Button variant="outline" isDisabled={busy} onPress={()=>decide({state:'Unklar'})}>Unklar</Button>
       <Button variant="outline" isDisabled={busy} onPress={()=>decide({state:'Unleserlich'})}>Unleserlich</Button>
     </div>
-    {!target ? <>
-      <SearchInput aria-label="Akte suchen" autoComplete="off"
-        placeholder="Akte suchen" value={q} maxLength={120} onChange={e=>query(e.target.value)}/>
-      {q.trim() && (!data ? <Loading error={searchError}/> : <>
-        <div className="coverage-results">{data.items.map(p=>
-          <Button variant="plain" type="button" key={p.id} onPress={()=>choose(p)}>{person(p)}</Button>)}</div>
-        {!data.total && <small>Keine passende Akte gefunden.</small>}
-        {data.total>data.items.length && <small>Weitere Treffer vorhanden. Bitte die Suche eingrenzen.</small>}
-      </>)}
-    </> : <Form layout="grid" autoComplete="off" onSubmit={event=>{event.preventDefault();void submit()}}>
+    {!target ? <PatientPicker mode="document" initialQuery={q} select={(person,text)=>{query(text);choose(person)}}/> : <Form layout="grid" autoComplete="off" onSubmit={event=>{event.preventDefault();void submit()}}>
       <div className="wide intake-hold"><b>{person(target)}</b>
         <Button variant="outline" type="button" isDisabled={busy} onPress={reset}>Akte ändern</Button></div>
       <Label>Geburtsdatum laut Original

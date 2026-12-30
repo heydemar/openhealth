@@ -134,7 +134,11 @@ label.checkbox { flex-direction:row; align-items:center; gap:8px }
 .field-search input { padding-left:38px }
 .patient-choice { position:relative }
 .patient-choice>div:first-child { margin-bottom:6px }
-.patient-choice .results { width:100%; max-height:185px }
+.patient-choice .results { width:100%; max-height:230px; white-space:normal }
+.patient-options { display:grid; margin:4px 0; max-height:185px; overflow:auto }
+.patient-options button { width:100%; text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; cursor:pointer }
+.patient-options button:hover,.patient-options [aria-selected=true] { color:var(--dark-blue); background:var(--tint) }
+.patient-options [aria-selected=true] { box-shadow:inset 3px 0 var(--primary) }
 .selected-patient { background:var(--subtle); border:1px solid var(--line); display:flex; align-items:center; gap:12px; padding:12px; border-radius:10px }
 .selected-patient small { display:block }
 .selected-patient b { overflow-wrap:anywhere }

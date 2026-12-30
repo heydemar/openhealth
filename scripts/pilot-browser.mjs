@@ -55,7 +55,7 @@ export async function browserTrial({pool,url,clients}) {
     await field(second,'notes').fill('Erster Termin')
     const switchPatient = async q=>{
       await action(second,'Patienten wechseln').click()
-      await second.locator('#find-patient').fill(q)
+      await second.getByRole('combobox',{name:'Patient',exact:true}).fill(q)
       await second.locator('.results button').filter({hasText:q}).click()
     }
     await switchPatient('Weber-00001')

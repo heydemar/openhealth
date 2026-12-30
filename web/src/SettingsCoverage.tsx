@@ -5,12 +5,11 @@ import { Form, Label } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { ItemGroup } from '@/components/ui/item'
 import { NativeSelect } from '@/components/ui/native-select'
-import { SearchInput } from '@/components/ui/search-input'
 import { useEffect, useState } from 'react'
-import { CalendarClock, LockKeyhole, Plus, X } from 'lucide-react'
+import { CalendarClock, LockKeyhole, Plus } from 'lucide-react'
 import type { PatientSummary, User } from '../../shared/types'
-import { Actions, api, Avatar, Empty, ErrorBox, formatTimestamp, Loading, Modal, padDate, useAction, useQuery } from './common'
-import { useDirectory } from './directory'
+import { Actions, api, Avatar, Empty, formatTimestamp, Loading, Modal, padDate, useAction, useQuery } from './common'
+import { ScopePatientPicker } from './PatientPicker'
 import { ConfirmChange, SettingsTitle, type Saved } from './SettingsParts'
 
 type Grant = Omit<PatientSummary,'id'> & {
@@ -136,22 +135,4 @@ function instant(wall:string) {
     .filter(date=>Number.isFinite(date.getTime()) && berlinTime(date)===wall)
   if (dates.length!==1) throw new Error('Bitte eine eindeutige Uhrzeit außerhalb der Zeitumstellung wählen.')
   return dates[0].toISOString()
-}
-
-
-export function ScopePatientPicker({patient,pick}:{patient?:PatientSummary,pick:(person?:PatientSummary)=>void}) {
-  const [query,search] = useState('')
-  const {data,error} = useDirectory(query,0,8,!patient)
-  return patient ? <div className="wide settings-inline"><b className="grow">{label(patient)}</b>
-        <Button variant="ghost" type="button" aria-label="Patient ändern" onPress={()=>pick(undefined)}><X/></Button>
-      </div> : <div className="wide">
-        <SearchInput data-focus autoComplete="off" placeholder="Patient suchen" aria-label="Patient suchen"
-          value={query} onChange={event=>search(event.target.value)}/>
-        <ErrorBox message={error}/>
-        <div className="coverage-results">
-          {data?.items.map(p=><Button variant="plain" key={p.id} type="button" onPress={()=>pick(p)}>{label(p)}</Button>)}
-        </div>
-        {data && !data.total && <small>Keine Treffer</small>}
-        {data && data.total>data.items.length && <small>Die ersten {data.items.length} von {data.total} Treffern. Suche verfeinern.</small>}
-      </div>
 }

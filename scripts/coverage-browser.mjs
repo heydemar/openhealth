@@ -45,8 +45,53 @@ test('Freigabe erteilen, berichtigen, Zugriff entziehen und Aktenkopie herunterl
   await button(lead,'Vertretung').click()
   await button(lead,'Freigabe erteilen').click()
   const dialog = lead.getByRole('dialog')
-  await dialog.getByRole('searchbox').fill('Testfall')
-  await button(dialog,'Lina Testfall · 19.03.1992').click()
+  const search=dialog.getByRole('combobox',{name:'Patient suchen'})
+  const options=dialog.getByRole('option')
+  const started=Promise.withResolvers(), release=Promise.withResolvers(), finished=Promise.withResolvers()
+  const directory=url+'/patients/search'
+  await lead.route(directory,async route=>{
+    const {q}=route.request().postDataJSON()
+    if (q==='Fehler') return route.fulfill({status:503,json:{error:'Suche nicht verfügbar'}})
+    if (q==='Viele') return route.fulfill({json:{total:9,offset:0,items:Array.from({length:8},(_,i)=>({
+      ...patient,id:randomUUID(),lastName:'Treffer '+i,
+    }))}})
+    if (q!=='Langsam') return route.continue()
+    started.resolve()
+    await release.promise
+    await route.fulfill({json:{items:[{...patient,lastName:'Veraltet'}],total:1,offset:0}})
+    finished.resolve()
+  })
+  await search.fill('Fehler')
+  await visible(dialog.getByText('Suche nicht verfügbar'))
+  await search.fill('Leerprobe')
+  await visible(dialog.getByText('Keine Treffer',{exact:true}))
+  await search.fill('Viele')
+  await visible(dialog.getByText(/Die ersten 8 von 9/))
+  await search.press('ArrowDown')
+  await search.fill('Langsam')
+  await started.promise
+  await visible(dialog.getByText('Suche läuft …'))
+  await search.press('Enter')
+  assert.equal(await options.count(),0)
+  await search.fill('Testfall')
+  await visible(dialog.getByRole('option',{name:'Lina Testfall · 30.06.1998'}))
+  release.resolve()
+  await finished.promise
+  assert.equal(await options.count(),2)
+  assert.equal(await options.first().getAttribute('aria-selected'),'true')
+  await search.press('Escape')
+  assert.equal(await search.getAttribute('aria-expanded'),'false')
+  await search.press('ArrowDown')
+  const correct=dialog.getByRole('option',{name:'Lina Testfall · 19.03.1992'})
+  await visible(correct)
+  await search.press('ArrowDown')
+  assert.equal(await search.getAttribute('aria-activedescendant'),await correct.getAttribute('id'))
+  await search.press('ArrowUp')
+  assert.equal(await options.first().getAttribute('aria-selected'),'true')
+  await search.press('ArrowDown')
+  await search.press('Enter')
+  await visible(button(dialog,'Patient ändern'))
+  await lead.unroute(directory)
   // Avoid ambiguous wall-clock inputs during the change to winter time.
   const dates = [-1,1].map(n=>new Intl.DateTimeFormat('sv-SE',{
     timeZone:'Europe/Berlin',dateStyle:'short',

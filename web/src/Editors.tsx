@@ -1,23 +1,22 @@
 import { Button } from '@/components/ui/button'
 import { Form, FormActions, Label } from '@/components/ui/field'
-import { PopoverContent } from '@/components/ui/popover'
-import { SearchInput } from '@/components/ui/search-input'
+import { PatientPicker } from './PatientPicker'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import {featureEnabled} from '../../shared/features'
 import { DuplicateNotice, useIdentityCheck } from './Identity'
-import { useDirectory, useLookup } from './directory'
+import { useLookup } from './directory'
 import { RevisionConflict, type Conflict } from './RevisionConflict'
 import { useState, type KeyboardEvent } from 'react'
-import { ArrowUpRight, Trash2, UserRoundPlus, X } from 'lucide-react'
+import { ArrowUpRight, Trash2, X } from 'lucide-react'
 import type { Practice } from '../../shared/practice'
 import { can } from '../../shared/access'
 import { appointmentTypes, type Appointment, type Patient, type PatientSummary, type User } from '../../shared/types'
 import { calendarDate, clock, minutes, plusDays } from '../../shared/dates'
 import { maxBookings, maxInterval, repeatDates } from '../../shared/calendar'
 import './booking.css'
-import { Actions, api, ApiError, Avatar, Loading, canTreat, ErrorBox, fullName, Modal, formatTimestamp, padDate, statusLabels, useAction } from './common'
+import { Actions, api, ApiError, Avatar, Loading, canTreat, fullName, Modal, formatTimestamp, padDate, statusLabels, useAction } from './common'
 import type { AppointmentDraft } from './Calendar'
 
 type Close = {close: () => void}
@@ -62,44 +61,6 @@ export function PatientEditor({patient:initial, close, saved,open}: Close & {pat
       <Actions onClose={cancel} action={action} label={patient ? 'Speichern' : 'Patient anlegen'}/>
     </Form>
   </Modal>
-}
-
-function PatientChoice({select, add}: {
-  select: (p: PatientSummary) => void, add?: () => void,
-}) {
-  const [query, setQuery] = useState('')
-  const [open, setOpen] = useState(false)
-  const [index, setIndex] = useState(0)
-  const {data,error} = useDirectory(query,0,20,open)
-  const matches = data?.items ?? []
-  return <div className="wide patient-choice" onBlur={e => {
-    if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false)
-  }}>
-    <div><Label htmlFor="find-patient">Patient</Label>
-      {add && <Button variant="link" type="button" onPress={add}><UserRoundPlus size={14}/>Neu anlegen</Button>}</div>
-    <SearchInput id="find-patient" maxLength={120} placeholder="Name oder Geburtsdatum suchen" value={query} required
-      onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
-      onChange={e => {setQuery(e.target.value); setIndex(0); setOpen(true)}}
-      onKeyDown={e => {
-        if (e.key === 'Enter') {e.preventDefault(); if (matches[index]) select(matches[index])}
-        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-          e.preventDefault()
-          setOpen(true)
-          const next = Math.max(0, Math.min(matches.length-1, index + (e.key === 'ArrowDown' ? 1 : -1)))
-          setIndex(next)
-          document.getElementById('opt-' + next)?.scrollIntoView({block:'nearest'})
-        }
-      }}/>
-    {open && <PopoverContent aria-label="Patientenvorschläge" className="results">
-      {matches.map((p,i) => <Button variant="plain" preventFocusOnPress type="button" key={p.id} id={'opt-' + i}
-        className={index === i ? 'chosen' : ''} onPress={() => select(p)}>
-        {fullName(p)} <small>{padDate(p.birthDate)}</small>
-      </Button>)}
-      {error && <ErrorBox message={error}/>}
-      {data && !matches.length && <small>Keine Treffer</small>}
-      {data && !matches.length && add && <Button variant="plain" type="button" onPress={add}><UserRoundPlus/>Neuen Patienten anlegen</Button>}
-    </PopoverContent>}
-  </div>
 }
 
 type EditorProps = Close & {
@@ -233,7 +194,7 @@ function BookingForm({draft:initial, users, me, practice, close, saved, openPati
           <div className="grow"><b>{fullName(patient)}</b><small>{padDate(patient.birthDate)}{draft.seriesId && ' · Serie '+draft.seriesId.slice(0,8)}</small></div>
           {openPatient && <Button type="button" variant="link" onPress={() => openPatient(patient.id)}>Zur Akte<ArrowUpRight size={14}/></Button>}
           {!fixed && <Button type="button" variant="ghost" size="icon-xs" aria-label="Patienten wechseln" onPress={()=>{setConfirm(undefined);setPatient(null)}}><X/></Button>}
-        </div> : <PatientChoice select={setPatient} add={me && can(me,'core.patients.write') ? () => setNewPatient(true) : undefined}/>}
+        </div> : <PatientPicker mode="booking" select={setPatient} add={me && can(me,'core.patients.write') ? () => setNewPatient(true) : undefined}/>}
         <Label>Terminart<NativeSelect name="type" disabled={fixed} defaultValue={draft.type}>{appointmentTypes.map(t => <option key={t}>{t}</option>)}</NativeSelect></Label>
         {flexible ? <Label>Planung<NativeSelect name="frequency" value={frequency} onChange={e=>setFrequency(e.target.value as Frequency)}>
           <option value="single">Einzeltermin</option><option value="weekly">Wöchentlich wiederholen</option>
