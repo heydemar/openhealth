@@ -1,3 +1,4 @@
+import { validCoveragePeriod, coveragePeriodMessage } from '../shared/coverage.js'
 import { Router, type Request } from 'express'
 import type { Pool, PoolClient } from 'pg'
 import { z } from 'zod'
@@ -60,8 +61,7 @@ export const coverageEndSql = `CASE WHEN u.coverage_only THEN (
 
 const grant = z.strictObject({
   patientId: identifier, startsAt: z.iso.datetime({ offset: true }), endsAt: z.iso.datetime({ offset: true }),
-}).refine(value => Date.parse(value.startsAt) < Date.parse(value.endsAt) && Date.parse(value.endsAt) > Date.now(),
-  'Das Ende muss nach dem Beginn und in der Zukunft liegen.')
+}).refine(value => validCoveragePeriod(value.startsAt,value.endsAt), coveragePeriodMessage)
 
 export function coverageRouter(pool: Pool) {
   const router = Router()

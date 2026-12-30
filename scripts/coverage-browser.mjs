@@ -31,7 +31,7 @@ test('Freigabe erteilen, berichtigen, Zugriff entziehen und Aktenkopie herunterl
   const errors = []
   mkdirSync(dest,{recursive:true})
   async function workstation(headers) {
-    const context = await browser.newContext({viewport:{width:1360,height:850},locale:'de-DE'})
+    const context = await browser.newContext({viewport:{width:1360,height:850},locale:'de-DE',timezoneId:'America/Los_Angeles'})
     const [name,value] = headers.cookie.split('=')
     await context.addCookies([{name,value,url:url+'/',httpOnly:true,sameSite:'Strict'}])
     const page = await context.newPage()
@@ -92,7 +92,12 @@ test('Freigabe erteilen, berichtigen, Zugriff entziehen und Aktenkopie herunterl
   await search.press('Enter')
   await visible(button(dialog,'Patient ändern'))
   await lead.unroute(directory)
-  // Avoid ambiguous wall-clock inputs during the change to winter time.
+  for (const day of ['2026-03-29','2026-10-25']) {
+    await dialog.locator('[name=starts]').fill(day+'T02:15')
+    await button(dialog,'Freigabe erteilen').click()
+    await visible(dialog.getByText('Bitte eine eindeutige Uhrzeit außerhalb der Zeitumstellung wählen.'))
+  }
+  // Noon is unambiguous on both transition days.
   const dates = [-1,1].map(n=>new Intl.DateTimeFormat('sv-SE',{
     timeZone:'Europe/Berlin',dateStyle:'short',
   }).format(new Date(Date.now()+n*86400000))+'T12:00')

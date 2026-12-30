@@ -2,13 +2,18 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Disclosure, DisclosureTrigger } from '@/components/ui/disclosure'
 import { Form, Label } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useForm } from 'react-hook-form'
+import { FormField } from '@/components/form-field'
+import { useFormDialog } from '@/components/use-form-dialog'
+import { berlinTime } from '../../shared/practice-time'
+import { grantForm } from './coverage-form'
 import { ItemGroup } from '@/components/ui/item'
 import { NativeSelect } from '@/components/ui/native-select'
 import { useEffect, useState } from 'react'
 import { CalendarClock, LockKeyhole, Plus } from 'lucide-react'
 import type { PatientSummary, User } from '../../shared/types'
-import { Actions, api, Avatar, Empty, formatTimestamp, Loading, Modal, padDate, useAction, useQuery } from './common'
+import { Actions, api, Avatar, Empty, ErrorBox, formatTimestamp, Loading, Modal, padDate, useAction, useQuery } from './common'
 import { ScopePatientPicker } from './PatientPicker'
 import { ConfirmChange, SettingsTitle, type Saved } from './SettingsParts'
 
@@ -103,36 +108,31 @@ function Access({user, revision, saved}: {user:User, revision:number, saved:Save
 
 function GrantEditor({user,close,saved}:{user:User,close:()=>void,saved:()=>void}) {
   const action = useAction()
-  const [patient,pick] = useState<PatientSummary>()
-  const cancel = ()=>{if (!action.busy) close()}
-  const now = new Date()
+  const [defaults] = useState(() => {
+    const now = new Date()
+    return {patient:null, starts:berlinTime(now), ends:berlinTime(new Date(now.getTime()+8*3600000))}
+  })
+  const {register,handleSubmit,watch,setValue,formState:{isDirty,errors}} = useForm({
+    defaultValues:defaults, resolver:zodResolver(grantForm),
+  })
+  const {cancel,edited,warning} = useFormDialog(action,isDirty,close)
   return <Modal title="Freigabe erteilen" onClose={cancel} className="settings-dialog settings-member">
-    <Form layout="grid" onSubmit={action.submit(async form=>{
-      if (!patient) throw new Error('Bitte einen Patienten auswählen.')
-      await api(path(user)+'/grants','POST',{
-        patientId:patient.id, startsAt:instant(String(form.get('starts'))), endsAt:instant(String(form.get('ends'))),
-      })
-      saved()
-    })}>
+    <Form layout="grid" inert={action.busy} noValidate onChange={edited} onSubmitCapture={edited}
+      onSubmit={handleSubmit(values=>action.run(async()=>{
+        await api(path(user)+'/grants','POST',values)
+        saved()
+      }))}>
       <div className="wide name"><Avatar name={user.name}/>{user.name}</div>
-      <ScopePatientPicker patient={patient} pick={pick}/>
-      <Label>Beginn<Input type="datetime-local" name="starts" defaultValue={berlinTime(now)} required/></Label>
-      <Label>Ende<Input type="datetime-local" name="ends" defaultValue={berlinTime(new Date(now.getTime()+8*3600000))} required/></Label>
+      <ScopePatientPicker patient={watch('patient') ?? undefined} pick={person=>{
+        edited()
+        setValue('patient',person ?? null,{shouldDirty:true,shouldValidate:true})
+      }}/>
+      {errors.patient && <div className="wide"><ErrorBox message={errors.patient.message}/></div>}
+      <FormField label="Beginn" type="datetime-local" required {...register('starts')} error={errors.starts?.message}/>
+      <FormField label="Ende" type="datetime-local" required {...register('ends')} error={errors.ends?.message}/>
       <small className="wide">Berliner Zeit. Die Freigabe umfasst diesen Patienten im Rahmen der vorhandenen Rollen und endet automatisch.</small>
+      <ErrorBox message={warning}/>
       <Actions action={action} onClose={cancel} label="Freigabe erteilen"/>
     </Form>
   </Modal>
-}
-
-function berlinTime(date:Date) {
-  return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',dateStyle:'short',timeStyle:'short',hourCycle:'h23'}).format(date).replace(' ','T')
-}
-
-// Wall times in the missing/repeated hour at a DST transition need an
-// unambiguous alternative. The browser's local zone may differ from Berlin.
-function instant(wall:string) {
-  const dates = ['+01:00','+02:00'].map(zone=>new Date(wall+zone))
-    .filter(date=>Number.isFinite(date.getTime()) && berlinTime(date)===wall)
-  if (dates.length!==1) throw new Error('Bitte eine eindeutige Uhrzeit außerhalb der Zeitumstellung wählen.')
-  return dates[0].toISOString()
 }
