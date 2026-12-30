@@ -95,11 +95,11 @@
     },
     "responses": {
       "Created": {"description":"Eintrag gespeichert","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Entry"}}}},
-      "Invalid": {"description":"Ungültige Eingabe oder unzulässiger Verweis","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}},
+      "Invalid": {"description":"Ungültige Eingabe oder unzulässiger Verweis","content":{"application/json":{"schema":{"$ref":"openapi-pilot.json#/components/schemas/ValidationError"}}}},
       "Unauthorized": {"description":"Ungültige oder abgelaufene Sitzung","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}},
       "Forbidden": {"description":"Keine Berechtigung","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}},
       "NotFound": {"description":"Person nicht sichtbar oder Modul ohne Serienfunktion","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}},
-      "Conflict": {"description":"Inaktives Modul, unpassender Bearbeitungsstand oder noch ausstehender Prüfschritt","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+      "Conflict": {"description":"Inaktives Modul, unpassender Bearbeitungsstand oder noch ausstehender Prüfschritt","content":{"application/json":{"schema":{"$ref":"openapi-pilot.json#/components/schemas/ConflictError"}}}}
     },
     "schemas": {
       "Id": {"type":"string","format":"uuid"},

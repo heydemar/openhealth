@@ -1,5 +1,5 @@
 {
-  "hash": "cb0f7f8053df09254be32426cf959e5e32751f33b774a0a274bc77adf168af06",
+  "hash": "261577a3cce9c5f8df2b0c0cdc1afb72012b246d13f88eaf17e13725c1286a18",
   "english": {
     "/info/title": "Documents and record search",
     "/info/description": "Use synthetic data. Record assignments and coverage limit access. Confidential documents require core.documents.confidential.read and changes also require core.documents.confidential.write. Unapproved confidential documents require both rights to view. Format checks do not scan for malware.",

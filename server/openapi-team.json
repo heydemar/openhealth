@@ -184,7 +184,7 @@
     "responses": {
       "Error400": {
         "description": "Ungültige Eingabe.",
-        "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}
+        "content": {"application/json":{"schema":{"$ref":"openapi-pilot.json#/components/schemas/ValidationError"}}}
       },
       "Error401": {
         "description": "Sitzung ungültig oder abgelaufen.",
@@ -200,7 +200,7 @@
       },
       "Error409": {
         "description": "Konflikt mit bestehendem Zugriff, Rolle, Prüfstatus oder Vorgangskennung.",
-        "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}
+        "content": {"application/json":{"schema":{"$ref":"openapi-pilot.json#/components/schemas/ConflictError"}}}
       }
     },
     "schemas": {

@@ -1,6 +1,7 @@
 import type { Request, RequestHandler } from 'express'
 import type { Pool, PoolClient } from 'pg'
 import { z } from 'zod'
+import type { ApiErrorDetails, RecordConflict } from '../shared/api-error.js'
 import { can } from '../shared/access.js'
 import type { User } from '../shared/types.js'
 import { appendProofs, type AuditRecord } from './audit-chain.js'
@@ -17,8 +18,16 @@ declare global {
 }
 
 export class ApiError extends Error {
-  constructor(public readonly status: number, message: string, public readonly current?: unknown) {
+  readonly details?: ApiErrorDetails
+
+  constructor(public readonly status: number, message: string, conflict?: RecordConflict) {
     super(message)
+    if (status === 409) this.details = conflict ?? { code: 'conflict' }
+    if (status === 400 || status === 422) this.details = { code: 'validation_error' }
+  }
+
+  get current() {
+    return this.details && 'current' in this.details ? this.details.current : undefined
   }
 }
 

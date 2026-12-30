@@ -466,7 +466,7 @@
       "Error": {"type": "object", "required": ["error"], "properties": {"error": {"type": "string"}}}
     },
     "responses": {
-      "Error400": {"description": "Eingabe ungültig.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+      "Error400": {"description": "Eingabe ungültig.", "content": {"application/json": {"schema": {"$ref": "openapi-pilot.json#/components/schemas/ValidationError"}}}},
       "Error401": {"description": "Sitzung abgelaufen oder ungültig.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
       "Error403": {"description": "Berechtigung fehlt.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
       "Error404": {
@@ -475,7 +475,7 @@
       },
       "Error409": {
         "description": "Veraltete Version, fehlende Freigabe, ungültige Zuordnung, Integritätsfehler oder wiederverwendete Vorgangskennung.",
-        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+        "content": {"application/json": {"schema": {"$ref": "openapi-pilot.json#/components/schemas/ConflictError"}}}
       },
       "Error413": {"description": "Datei größer als 10 MiB.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
       "Error415": {"description": "Dateityp nicht zugelassen.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
