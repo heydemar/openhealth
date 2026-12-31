@@ -30,13 +30,14 @@ export function Pilot({me,refresh,changed}:Props) {
   const {data,error}=useQuery<PilotState>('/pilots'+(selected?'?id='+selected:''),revision+'/'+refresh)
   const run=data?.run
   const update=()=>reload(r=>r+1)
+  const polling=!!run && savingPhase(run)
   useEffect(()=>{
-    if(!run || !savingPhase(run)) return
+    if(!polling) return
     const refresh=()=>{if(!document.hidden && !document.querySelector('dialog[open]')) update()}
     const timer=window.setInterval(refresh,30000)
     document.addEventListener('visibilitychange',refresh)
     return ()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',refresh)}
-  },[run?.id,run?.phase])
+  },[run?.id,polling])
   useEffect(()=>{
     if(!notice) return
     const hide=window.setTimeout(()=>tell(''),4500)

@@ -13,7 +13,7 @@ import type { ProtocolAcceptance } from '../../shared/session-protocol'
 import type { ReportPassage } from '../../shared/ai-report'
 import { berlinTime, fromBerlin } from '../../shared/records'
 import { DictationAudio } from '@/components/dictation-audio'
-import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { CircleCheck, ClipboardList, FileVolume2, LockKeyhole, Plus, Sparkles } from 'lucide-react'
 import type { ChartEntry, Patient, User } from '../../shared/types'
 import type { Draft, Practice } from '../../shared/practice'
@@ -188,7 +188,7 @@ function NoteEditor({ patient, me, path, practice, initial, close }: EditorProps
 
   // Serialize writes from this editor. An old tab cannot overwrite a draft
   // or recreate one that a colleague has just finalized in another tab.
-  async function save<T>(url: string, method: string, body: object) {
+  const save = useCallback(async function save<T>(url: string, method: string, body: object) {
     if (rejection.current) throw rejection.current
     try {
       return await api<T>(url, method, body)
@@ -199,8 +199,8 @@ function NoteEditor({ patient, me, path, practice, initial, close }: EditorProps
       }
       throw e
     }
-  }
-  function flush() {
+  }, [])
+  const flush = useCallback(() => {
     clearTimeout(timer.current)
     const update = pending.current.then(async () => {
       if (
@@ -226,14 +226,14 @@ function NoteEditor({ patient, me, path, practice, initial, close }: EditorProps
       setProblem(err(e))
     })
     return update
-  }
+  }, [title, content, treated, path, save])
   useEffect(() => {
     if (stale) return
     timer.current = window.setTimeout(() => {
       void flush()
     }, 650)
     return () => clearTimeout(timer.current)
-  }, [title, content, treated, stale])
+  }, [flush, stale])
   const keep = () =>
     stale
       ? askLeave(true)

@@ -405,12 +405,13 @@ export function DiaryReminder({ diary }: { diary: DiaryState }) {
   const [now, tick] = useState(() => new Date()),
     [hidden, dismiss] = useState('')
   const r = diary.reminder
+  const reminderTime = r?.paused ? undefined : r?.time
   useEffect(() => {
-    if (!r || r.paused) return
+    if (!reminderTime) return
     tick(new Date())
     const handle = window.setInterval(() => tick(new Date()), 30_000)
     return () => window.clearInterval(handle)
-  }, [r?.time, r?.paused])
+  }, [reminderTime])
   if (!r || hidden === localDay(now) + r.time || !dueReminder(diary, now)) return null
   return (
     <aside className="screen row reason" role="status">

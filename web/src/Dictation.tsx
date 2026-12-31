@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/field'
 import { FileInput } from '@/components/ui/input'
-import {useEffect,useRef,useState} from 'react'
+import {useCallback,useEffect,useRef,useState} from 'react'
 import {FileVolume2,Mic,Square} from 'lucide-react'
 import {ErrorBox,err,fileApi} from './common'
 import workletUrl from './dictation-worklet.js?url&no-inline'
@@ -81,7 +81,7 @@ export function Dictation({patient,disabled,lock,reset,accept}:Props) {
   const supported=window.isSecureContext && !!navigator.mediaDevices?.getUserMedia &&
     typeof AudioContext==='function' && typeof AudioWorkletNode==='function'
 
-  function discard(message='') {
+  const discard=useCallback((message='')=>{
     const job=current.current
     if (!job) return
     current.current=undefined
@@ -92,7 +92,7 @@ export function Dictation({patient,disabled,lock,reset,accept}:Props) {
     setPhase(undefined)
     lock(false)
     warn(message)
-  }
+  },[lock])
   useEffect(()=>{
     const cancel=()=>discard()
     const hide=()=>{if (document.hidden) cancel()}
@@ -105,7 +105,7 @@ export function Dictation({patient,disabled,lock,reset,accept}:Props) {
       window.removeEventListener('sessionexpired',cancel)
       cancel()
     }
-  },[patient])
+  },[patient,discard])
 
   function begin(stage:Phase) {
     const job:Capture={phase:stage,controller:new AbortController(),size:0}

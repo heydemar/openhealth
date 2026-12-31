@@ -3,7 +3,7 @@ import { Disclosure, DisclosureTrigger } from '@/components/ui/disclosure'
 import { Label } from '@/components/ui/field'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
-import {useEffect,useRef,useState} from 'react'
+import {useCallback,useEffect,useRef,useState} from 'react'
 import {can} from '../../shared/access'
 import type {ExerciseSheet,VoicePreview,VoiceTask} from '../../shared/exercises'
 import {featureEnabled} from '../../shared/features'
@@ -28,9 +28,9 @@ function Commands({path,record,me,writable,revision,refresh}:Props) {
   const {run,busy,error:failure,clear}=useAction()
   const pending=useRef<string>(undefined)
   const live=useRef(true)
-  function discard(ticket:string) {
+  const discard=useCallback((ticket:string)=>{
     void api(path,'POST',{action:'cancel',ticket}).catch(()=>{})
-  }
+  },[path])
   useEffect(()=>{
     live.current=true
     const leave=()=>{
@@ -47,7 +47,7 @@ function Commands({path,record,me,writable,revision,refresh}:Props) {
       window.removeEventListener('pagehide',hide)
       window.removeEventListener('pageshow',resume)
     }
-  },[path])
+  },[discard])
   useEffect(()=>{
     if (!review) return
     const timer=setTimeout(()=>{

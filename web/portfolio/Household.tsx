@@ -3,7 +3,7 @@ import { Button, Toggle } from '@/components/ui/button'
 import { Disclosure, DisclosureTrigger } from '@/components/ui/disclosure'
 import { Form, Label } from '@/components/ui/field'
 import { Input, FileInput, NativeCheckbox } from '@/components/ui/input'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlarmClock,
   ArrowRight,
@@ -69,14 +69,14 @@ export function PersonalAlert(props: Props) {
       if (h.rule.voice) window.speechSynthesis?.cancel()
     }
   }, [enabled, h.rule.voice])
-  const active = enabled
+  const active = useMemo(() => enabled
     ? h.appointments.filter(
         (e) =>
           !suppression(h, e) &&
           (seen.current.has(e.signal.id) || isDue(alertTime(h, e), started, now)) &&
           buttonActive(alertTime(h, e), now),
       )
-    : []
+    : [], [enabled, h, started, now])
   useEffect(() => {
     for (const entry of active) {
       if (seen.current.has(entry.signal.id) || !isDue(alertTime(h, entry), started, now)) continue

@@ -98,7 +98,9 @@ function Workspace({me,initial,fixed,path}:{me:User,initial:RecordState,fixed?:C
   useEffect(()=>{
     if(!automatic) return
     show(previous=>previous==='confirm'||previous==='manual'||previous==='approval'?undefined:previous)
-    if(!data.version||data.version===applied) return
+  },[automatic,data.version])
+  useEffect(()=>{
+    if(!automatic||!data.version||data.version===applied) return
     let raw=localPrefs.current
     try {raw??=localStorage.getItem(key)} catch { /* use in-memory preferences */ }
     const next=preferences(raw,data)
@@ -109,7 +111,7 @@ function Workspace({me,initial,fixed,path}:{me:User,initial:RecordState,fixed?:C
       blank:previous.blank&&!blankPossible(data,previous,initial.person.birth)?null:previous.blank}))
     if(applied) notify('Stammdaten gewechselt. Eingaben und Preise bitte erneut prüfen.')
     apply(data.version)
-  },[data.version])
+  },[automatic,data,applied,key,initial.person.birth])
   const action=useAction()
   const top=useRef<HTMLDivElement>(null)
   const canDo=(right:string)=>can(me,'hmv.'+right)

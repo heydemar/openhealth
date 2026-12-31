@@ -9,7 +9,7 @@ import { Input, NativeCheckbox } from '@/components/ui/input'
 import { ItemGroup } from '@/components/ui/item'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { QuotaDraftRecovery, useQuotaDraft } from './QuotaDraft'
 import {
   AlertCircle, CalendarClock, Check, ChevronDown, ClipboardList, FileCheck2, FilePenLine, FileText,
@@ -144,8 +144,9 @@ function Snapshot({me,module,patient,initialCase,initialAction,clinical,picked,n
   const record=selected && currentCase(selected,entries)
   const {quota,summary,application}=record ?? {}
   const active=clinical && summary?.status==='Offen'
-  const write=(form:string)=>can(me,'core.records.write') && module.permissions.includes('entries:write') &&
-    can(me,formPermission(module.id,form,'write')) && quotaReadRequirements(form).every(id=>can(me,formPermission(module.id,id,'read')))
+  const write=useCallback((form:string)=>can(me,'core.records.write') && module.permissions.includes('entries:write') &&
+    can(me,formPermission(module.id,form,'write')) && quotaReadRequirements(form).every(id=>can(me,formPermission(module.id,id,'read'))),
+    [me,module])
   const pending=useRef(initialAction)
   useEffect(()=>{
     if (!pending.current || !ready) return

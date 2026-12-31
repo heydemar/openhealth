@@ -5,7 +5,7 @@ import { Form, Label } from '@/components/ui/field'
 import { Input, FileInput } from '@/components/ui/input'
 import { Navigation } from '@/components/ui/navigation'
 import { createRoot } from 'react-dom/client'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import {
   House,
   NotebookPen,
@@ -252,9 +252,14 @@ function App() {
       }
     })
   }
+  const unlocked = !!session
+  const hasFolder = unlocked || !!buffer
+  const lockIdle = useEffectEvent(lock)
   useEffect(() => {
-    if (!session && !buffer) return
-    const stopTimer = lockAfterInactivity(lock)
+    if (unlocked) return lockAfterInactivity(() => lockIdle())
+  }, [unlocked])
+  useEffect(() => {
+    if (!hasFolder) return
     const warn = (e: BeforeUnloadEvent) => {
       if (ref.current?.dirty ?? unsaved.current) {
         e.preventDefault()
@@ -267,11 +272,10 @@ function App() {
     window.addEventListener('beforeunload', warn)
     window.addEventListener('pageshow', page)
     return () => {
-      stopTimer()
       window.removeEventListener('beforeunload', warn)
       window.removeEventListener('pageshow', page)
     }
-  }, [!!session, !!buffer])
+  }, [hasFolder])
   function enter(next: Session, key?: string) {
     set({ ...next, dirty: buffer ? unsaved.current : next.dirty })
     store('')

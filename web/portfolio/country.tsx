@@ -156,10 +156,11 @@ function Desk({initial,all,lang,t,end}:{initial:Book,all:Catalogue,lang:'de'|'en
 function CountryApp({all}:{all:Catalogue}){
   const [lang,setLang]=useState<'de'|'en'>('de'),[book,open]=useState<Book>()
   const t:Text=(de,en)=>lang==='en'?en:de
-  useEffect(()=>{document.documentElement.lang=lang;document.title=t('Landesmodule','Country modules')+' · OpenHealth'},[lang])
+  const title=t('Landesmodule','Country modules')
+  useEffect(()=>{document.documentElement.lang=lang;document.title=title+' · OpenHealth'},[lang,title])
   return <>
     <header><div className="wrap">
-      <span className="brand"><Globe2/>OpenHealth</span><span className="sub">{t('Landesmodule','Country modules')}</span>
+      <span className="brand"><Globe2/>OpenHealth</span><span className="sub">{title}</span>
       <div className="languages">{(['de','en'] as const).map(l=><Toggle variant="plain" key={l} isSelected={lang===l}
         onPress={()=>setLang(l)}>{l==='de'?'Deutsch':'English'}</Toggle>)}</div>
     </div></header>

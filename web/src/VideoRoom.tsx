@@ -60,6 +60,8 @@ function useVideoRoom({ guest, slot }: Props) {
     setCamera(undefined)
     setRemote(undefined)
   }, [])
+  const slotId = slot?.id
+  const revision = slot?.revision
   const send = useCallback(
     async (command: Command) => {
       const poll = command.action === 'status'
@@ -74,11 +76,11 @@ function useVideoRoom({ guest, slot }: Props) {
           : { ...command, room: old?.room, generation: old?.generation }
       try {
         const timeout = AbortSignal.timeout(6000)
-        const result = slot
+        const result = slotId !== undefined
           ? await api<VideoStatus>(
-              '/video/rooms/' + slot.id,
+              '/video/rooms/' + slotId,
               'POST',
-              { client, revision: slot.revision, command: request },
+              { client, revision, command: request },
               timeout,
             )
           : await visitor({ client, token: guest, command: request }, timeout)
@@ -111,7 +113,7 @@ function useVideoRoom({ guest, slot }: Props) {
         }
       }
     },
-    [client, slot?.id, slot?.revision, guest, close],
+    [client, slotId, revision, guest, close],
   )
   useEffect(() => {
     live.current = true

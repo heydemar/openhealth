@@ -7,7 +7,7 @@ import { ToggleGroup } from '@/components/ui/toggle-group'
 import { NativeSelect } from '@/components/ui/native-select'
 import type {Practice} from '../../shared/practice'
 import { useLookup } from './directory'
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Clock3, MessageSquareText, Plus, SlidersHorizontal, UserRound } from 'lucide-react'
 import { calendarDate, clock, localTime, minutes, plusDays, plusMonths, weekNumber } from '../../shared/dates'
 import { appointmentTypes, type Appointment, type AppointmentType, type User } from '../../shared/types'
@@ -165,12 +165,15 @@ function Timeline({writable, days, names, users, today, time, events, staff, edi
   writable: boolean, time: string, staff: string, users: User[],
 }) {
   const scroller = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
+  const firstDay = days[0]
+  // Keep the user's scroll position when the same range receives new appointments.
+  const scrollToStart = useEffectEvent(() => {
     const box = scroller.current!
     const scale = box.querySelector('.hour')!.getBoundingClientRect().height
     const first = Math.min(480, ...events.map(e => minutes(e.start)))
     box.scrollTop = Math.max(0, first - 18) * scale / 60
-  }, [days[0], days.length])
+  })
+  useLayoutEffect(() => { scrollToStart() }, [firstDay, days.length])
   const single = days.length === 1
   const grid = { '--days': days.length } as CSSProperties
   return <div className={'timeline' + (single ? ' single' : '')} style={grid} ref={scroller}>
