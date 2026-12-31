@@ -27,9 +27,15 @@ mit Geheimnissen bleiben außerhalb des Beitrags.
 
 ```sh
 npm ci
+npm run lint
+npm run format:check
 npm run build
 npm test
 ```
+
+[ESLint und Prettier](docs/entwicklung.md#code-prüfen-und-formatieren) prüfen
+neue und geänderte Dateien. Mit `npm run lint:fix` und `npm run format`
+kannst du die Änderungen vor dem Commit korrigieren.
 
 Ohne Datenbank überspringt `npm test` die Integrationstests. Für den
 vollständigen Anwendungstest eine leere PostgreSQL-Testdatenbank mit

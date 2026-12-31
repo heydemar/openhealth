@@ -1,0 +1,17 @@
+node_modules*/
+dist/
+build/
+coverage/
+output/
+tmp/
+generated/
+__generated__/
+vendor/
+.next/
+.cache/
+*.generated.*
+*.gen.*
+*.min.*
+package-lock.json
+server/openapi*.json
+developer-docs/reference/

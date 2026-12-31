@@ -5,10 +5,21 @@ import { NativeCheckbox } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ToggleGroup } from '@/components/ui/toggle-group'
 import { NativeSelect } from '@/components/ui/native-select'
-import type {Practice} from '../../shared/practice'
+import type { Practice } from '../../shared/practice'
 import { useLookup } from './directory'
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Clock3, MessageSquareText, Plus, SlidersHorizontal, UserRound } from 'lucide-react'
+import { useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import {
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  CircleCheck,
+  Clock3,
+  MessageSquareText,
+  Plus,
+  SlidersHorizontal,
+  UserRound,
+} from 'lucide-react'
 import { calendarDate, clock, localTime, minutes, plusDays, plusMonths, weekNumber } from '../../shared/dates'
 import { appointmentTypes, type Appointment, type AppointmentType, type User } from '../../shared/types'
 import { Avatar, canTreat, formatDay, fullName, Loading, Popover, statusLabels, useQuery } from './common'
@@ -18,7 +29,7 @@ import { CalendarPlanning, AbsenceStrip } from './CalendarPlanning'
 import { VideoCalendar } from './VideoCalendar'
 
 type Options = ReturnType<typeof useSchedule>
-export type AppointmentDraft = Partial<Appointment> & {waiting?:WaitingRequest,addWait?:boolean}
+export type AppointmentDraft = Partial<Appointment> & { waiting?: WaitingRequest; addWait?: boolean }
 
 export function useSchedule() {
   const [date, setDate] = useState(calendarDate)
@@ -28,7 +39,9 @@ export function useSchedule() {
   const [hidden, setHidden] = useState<AppointmentType[]>([])
   const [showDone, setShowDone] = useState(true)
   function jump(direction: number) {
-    setDate(view === 'Monat' ? plusMonths(date, direction) : plusDays(date, direction * (view === 'Tag' ? 1 : 7)))
+    setDate(
+      view === 'Monat' ? plusMonths(date, direction) : plusDays(date, direction * (view === 'Tag' ? 1 : 7)),
+    )
   }
   function showDay(day: string) {
     setDate(day)
@@ -36,49 +49,148 @@ export function useSchedule() {
   }
   function reveal(apt: Appointment) {
     setDate(apt.date)
-    setHidden(hidden.filter(item => item !== apt.type))
+    setHidden(hidden.filter((item) => item !== apt.type))
     if (apt.userId !== staffId) setStaffId('')
     if (apt.status === 'completed') setShowDone(true)
   }
   function toggle(type: AppointmentType) {
-    setHidden(hidden.includes(type) ? hidden.filter(item => item !== type) : [...hidden, type])
+    setHidden(hidden.includes(type) ? hidden.filter((item) => item !== type) : [...hidden, type])
   }
-  return {date, setDate, view, setView, weekends, setWeekends, staffId, setStaffId, hidden, setHidden, showDone, setShowDone, jump, toggle, showDay, reveal}
+  return {
+    date,
+    setDate,
+    view,
+    setView,
+    weekends,
+    setWeekends,
+    staffId,
+    setStaffId,
+    hidden,
+    setHidden,
+    showDone,
+    setShowDone,
+    jump,
+    toggle,
+    showDay,
+    reveal,
+  }
 }
-export function MiniCalendar({schedule: s, pick, popup = false}: {schedule: Options, pick: (day: string) => void, popup?: boolean}) {
+export function MiniCalendar({
+  schedule: s,
+  pick,
+  popup = false,
+}: {
+  schedule: Options
+  pick: (day: string) => void
+  popup?: boolean
+}) {
   const highlighted = s.view === 'Woche' ? displayedDays(s.date, s.view, s.weekends) : []
-  return <DatePicker value={s.date} onChange={pick} highlighted={highlighted} popup={popup}/>
+  return <DatePicker value={s.date} onChange={pick} highlighted={highlighted} popup={popup} />
 }
 
-export function Categories({schedule: s}: {schedule: Options}) {
-  return <section className="categories">
-    <div className="mini-title"><b>Terminarten</b>
-      {s.hidden.length > 0 && <Button variant="link" onPress={() => s.setHidden([])}>Alle zeigen</Button>}
-    </div>
-    {appointmentTypes.map(type => <Checkbox key={type} className={tone(type)}
-      isSelected={!s.hidden.includes(type)} onChange={() => s.toggle(type)}>{type}</Checkbox>)}
-  </section>
+export function Categories({ schedule: s }: { schedule: Options }) {
+  return (
+    <section className="categories">
+      <div className="mini-title">
+        <b>Terminarten</b>
+        {s.hidden.length > 0 && (
+          <Button variant="link" onPress={() => s.setHidden([])}>
+            Alle zeigen
+          </Button>
+        )}
+      </div>
+      {appointmentTypes.map((type) => (
+        <Checkbox
+          key={type}
+          className={tone(type)}
+          isSelected={!s.hidden.includes(type)}
+          onChange={() => s.toggle(type)}
+        >
+          {type}
+        </Checkbox>
+      ))}
+    </section>
+  )
 }
 
-export function CalendarActions({schedule: s, users, edit, writable, me, refresh, lab}: {
-  schedule:Options,users:User[],writable:boolean,edit:(apt:AppointmentDraft)=>void,me:User,refresh:()=>void,lab?:boolean,
+export function CalendarActions({
+  schedule: s,
+  users,
+  edit,
+  writable,
+  me,
+  refresh,
+  lab,
+}: {
+  schedule: Options
+  users: User[]
+  writable: boolean
+  edit: (apt: AppointmentDraft) => void
+  me: User
+  refresh: () => void
+  lab?: boolean
 }) {
   const staff = users.filter(canTreat)
-  const selected = staff.find(u => u.id === s.staffId)
-  return <div className="toolbar">
-    <CalendarPlanning me={me} users={users} staffId={selected?.id} date={s.date} edit={edit} refresh={refresh}/>
-    {lab && <VideoCalendar me={me} date={s.date} refresh={refresh} edit={edit}/>}
-    <Popover label="Behandlungsteam filtern" className={'staff-filter' + (selected ? ' filtered' : '')}
-      button={<>{selected ? <Avatar name={selected.name} size={22}/> : <UserRound/>}<span>{selected?.name || 'Alle Behandelnden'}</span><ChevronDown size={14}/></>}>
-      {close => <>
-        <Button variant="plain" onPress={() => {s.setStaffId(''); close()}}><UserRound/>Alle Behandelnden{!s.staffId && <Check/>}</Button>
-        {staff.map(user => <Button variant="plain" key={user.id} onPress={() => {s.setStaffId(user.id); close()}}>
-          <Avatar name={user.name} size={24}/>{user.name}{s.staffId === user.id && <Check/>}
-        </Button>)}
-      </>}
-    </Popover>
-    {writable && <Button onPress={() => edit({date:s.date, userId:selected?.id})}><Plus/>Neuer Termin</Button>}
-  </div>
+  const selected = staff.find((u) => u.id === s.staffId)
+  return (
+    <div className="toolbar">
+      <CalendarPlanning
+        me={me}
+        users={users}
+        staffId={selected?.id}
+        date={s.date}
+        edit={edit}
+        refresh={refresh}
+      />
+      {lab && <VideoCalendar me={me} date={s.date} refresh={refresh} edit={edit} />}
+      <Popover
+        label="Behandlungsteam filtern"
+        className={'staff-filter' + (selected ? ' filtered' : '')}
+        button={
+          <>
+            {selected ? <Avatar name={selected.name} size={22} /> : <UserRound />}
+            <span>{selected?.name || 'Alle Behandelnden'}</span>
+            <ChevronDown size={14} />
+          </>
+        }
+      >
+        {(close) => (
+          <>
+            <Button
+              variant="plain"
+              onPress={() => {
+                s.setStaffId('')
+                close()
+              }}
+            >
+              <UserRound />
+              Alle Behandelnden{!s.staffId && <Check />}
+            </Button>
+            {staff.map((user) => (
+              <Button
+                variant="plain"
+                key={user.id}
+                onPress={() => {
+                  s.setStaffId(user.id)
+                  close()
+                }}
+              >
+                <Avatar name={user.name} size={24} />
+                {user.name}
+                {s.staffId === user.id && <Check />}
+              </Button>
+            ))}
+          </>
+        )}
+      </Popover>
+      {writable && (
+        <Button onPress={() => edit({ date: s.date, userId: selected?.id })}>
+          <Plus />
+          Neuer Termin
+        </Button>
+      )}
+    </div>
+  )
 }
 
 interface Props {
@@ -88,54 +200,140 @@ interface Props {
   writable: boolean
   edit: (apt: AppointmentDraft) => void
   now: Date
-  sites?:Practice['locations']
+  sites?: Practice['locations']
 }
-export function Calendar({schedule:s, users, revision, writable, edit, now,sites}: Props) {
+export function Calendar({ schedule: s, users, revision, writable, edit, now, sites }: Props) {
   const days = displayedDays(s.date, s.view, s.weekends)
   const today = calendarDate(now)
   const query = useQuery<Appointment[]>('/appointments?from=' + days[0] + '&to=' + days.at(-1), revision)
-  const [branch,setBranch]=useState('')
-  const location=sites?.find(l=>l.name===branch)
-  const visible = query.data?.filter(a => (!location || location.rooms.some(room=>room.toLowerCase()===a.room.toLowerCase())) && !s.hidden.includes(a.type) && (!s.staffId || a.userId === s.staffId) && (s.showDone || a.status !== 'completed'))
-  const namesQuery = useLookup(visible?.map(a=>a.patientId) ?? [],revision)
-  const names = new Map((namesQuery.data ?? []).map(p => [p.id, fullName(p)]))
-  const title = formatDay(s.date, s.view === 'Tag' ? {day:'numeric', month:'long', year:'numeric'} : {month:'long', year:'numeric'})
+  const [branch, setBranch] = useState('')
+  const location = sites?.find((l) => l.name === branch)
+  const visible = query.data?.filter(
+    (a) =>
+      (!location || location.rooms.some((room) => room.toLowerCase() === a.room.toLowerCase())) &&
+      !s.hidden.includes(a.type) &&
+      (!s.staffId || a.userId === s.staffId) &&
+      (s.showDone || a.status !== 'completed'),
+  )
+  const namesQuery = useLookup(visible?.map((a) => a.patientId) ?? [], revision)
+  const names = new Map((namesQuery.data ?? []).map((p) => [p.id, fullName(p)]))
+  const title = formatDay(
+    s.date,
+    s.view === 'Tag'
+      ? { day: 'numeric', month: 'long', year: 'numeric' }
+      : { month: 'long', year: 'numeric' },
+  )
   const filtered = !s.showDone || s.hidden.length > 0
-  return <div className="calendar">
-    <div className="calendar-toolbar">
-      <div className="month-label">
-        <Popover variant="unstyled" className="date-jump" align="left" label="Datum auswählen" button={<>{title}<ChevronDown size={17}/></>}>
-          {close => <MiniCalendar schedule={s} popup pick={d => {s.setDate(d); close()}}/>}
+  return (
+    <div className="calendar">
+      <div className="calendar-toolbar">
+        <div className="month-label">
+          <Popover
+            variant="unstyled"
+            className="date-jump"
+            align="left"
+            label="Datum auswählen"
+            button={
+              <>
+                {title}
+                <ChevronDown size={17} />
+              </>
+            }
+          >
+            {(close) => (
+              <MiniCalendar
+                schedule={s}
+                popup
+                pick={(d) => {
+                  s.setDate(d)
+                  close()
+                }}
+              />
+            )}
+          </Popover>
+          {s.view !== 'Monat' && <span className="cw">KW {weekNumber(s.date)}</span>}
+        </div>
+        <div className="date-controls">
+          <Button variant="ghost" aria-label="Zurück" onPress={() => s.jump(-1)}>
+            <ChevronLeft />
+          </Button>
+          <Button variant="outline" onPress={() => s.setDate(today)}>
+            Heute
+          </Button>
+          <Button variant="ghost" aria-label="Weiter" onPress={() => s.jump(1)}>
+            <ChevronRight />
+          </Button>
+        </div>
+        <span className="grow" />
+        <ToggleGroup
+          label="Kalenderansicht"
+          options={['Tag', 'Woche', 'Monat'] as const}
+          value={s.view}
+          onChange={s.setView}
+        />
+        <Popover
+          label="Kalenderoptionen"
+          className={'square' + (filtered ? ' filtered' : '')}
+          button={<SlidersHorizontal />}
+        >
+          {() => (
+            <div className="options">
+              <Label>
+                <NativeCheckbox checked={s.weekends} onChange={() => s.setWeekends(!s.weekends)} />
+                Wochenende in Wochenansicht
+              </Label>
+              <Label>
+                <NativeCheckbox checked={s.showDone} onChange={() => s.setShowDone(!s.showDone)} />
+                Abgeschlossene Termine
+              </Label>
+              <Categories schedule={s} />
+            </div>
+          )}
         </Popover>
-        {s.view !== 'Monat' && <span className="cw">KW {weekNumber(s.date)}</span>}
       </div>
-      <div className="date-controls">
-        <Button variant="ghost" aria-label="Zurück" onPress={() => s.jump(-1)}><ChevronLeft/></Button>
-        <Button variant="outline" onPress={() => s.setDate(today)}>Heute</Button>
-        <Button variant="ghost" aria-label="Weiter" onPress={() => s.jump(1)}><ChevronRight/></Button>
-      </div>
-      <span className="grow"/>
-      <ToggleGroup label="Kalenderansicht" options={['Tag','Woche','Monat'] as const} value={s.view} onChange={s.setView}/>
-      <Popover label="Kalenderoptionen" className={'square' + (filtered ? ' filtered' : '')} button={<SlidersHorizontal/>}>
-        {() => <div className="options">
-          <Label><NativeCheckbox checked={s.weekends} onChange={() => s.setWeekends(!s.weekends)}/>Wochenende in Wochenansicht</Label>
-          <Label><NativeCheckbox checked={s.showDone} onChange={() => s.setShowDone(!s.showDone)}/>Abgeschlossene Termine</Label>
-          <Categories schedule={s}/>
-        </div>}
-      </Popover>
+      {sites && sites.length > 1 && (
+        <div className="calendar-sites">
+          <Label>
+            Standort{' '}
+            <NativeSelect value={location?.name ?? ''} onChange={(e) => setBranch(e.target.value)}>
+              <option value="">Alle Standorte</option>
+              {sites.map((l) => (
+                <option key={l.name}>{l.name}</option>
+              ))}
+            </NativeSelect>
+          </Label>
+          {location && <small>{location.rooms.join(' · ')}</small>}
+        </div>
+      )}
+      <AbsenceStrip users={users} staffId={s.staffId} days={days} revision={revision} />
+      {!visible || !namesQuery.data ? (
+        <Loading error={query.error || namesQuery.error} />
+      ) : s.view === 'Monat' ? (
+        <Month
+          days={days}
+          selected={s.date}
+          today={today}
+          names={names}
+          events={visible}
+          edit={edit}
+          showDay={s.showDay}
+        />
+      ) : (
+        <Timeline
+          writable={writable}
+          days={days}
+          events={visible}
+          names={names}
+          today={today}
+          time={localTime(now)}
+          users={users}
+          staff={s.staffId}
+          edit={edit}
+          showDay={s.showDay}
+        />
+      )}
     </div>
-    {sites && sites.length>1 && <div className="calendar-sites">
-      <Label>Standort <NativeSelect value={location?.name ?? ''} onChange={e=>setBranch(e.target.value)}>
-        <option value="">Alle Standorte</option>
-        {sites.map(l=><option key={l.name}>{l.name}</option>)}
-      </NativeSelect></Label>
-      {location && <small>{location.rooms.join(' · ')}</small>}
-    </div>}
-    <AbsenceStrip users={users} staffId={s.staffId} days={days} revision={revision}/>
-    {!visible || !namesQuery.data ? <Loading error={query.error || namesQuery.error}/> : s.view === 'Monat'
-      ? <Month days={days} selected={s.date} today={today} names={names} events={visible} edit={edit} showDay={s.showDay}/>
-      : <Timeline writable={writable} days={days} events={visible} names={names} today={today} time={localTime(now)} users={users} staff={s.staffId} edit={edit} showDay={s.showDay}/>}
-  </div>
+  )
 }
 
 interface GridProps {
@@ -146,75 +344,185 @@ interface GridProps {
   edit: Props['edit']
   showDay: (day: string) => void
 }
-function Month({days, names, selected, today, events, edit, showDay}: GridProps & {selected: string}) {
-  return <div className="month-grid" style={{gridTemplateRows:'38px repeat(' + days.length / 7 + ', minmax(110px, 1fr))'}}>
-    {['Mo','Di','Mi','Do','Fr','Sa','So'].map(d => <b key={d}>{d}</b>)}
-    {days.map(day => {
-      const items = events.filter(a => a.date === day)
-      return <div key={day} className={day.slice(0,7) === selected.slice(0,7) ? '' : 'other'}>
-        <Button variant="plain" className={'number' + (day === today ? ' current' : '')} onPress={() => showDay(day)}>{Number(day.slice(-2))}</Button>
-        {items.slice(0,2).map(a => <Button variant="plain" key={a.id} onPress={() => edit(a)} className={'month-event ' + tone(a.type)}>{a.start} {names.get(a.patientId)}</Button>)}
-        {items.length > 2 && <Button variant="plain" className="more" onPress={() => showDay(day)}>+ {items.length - 2} weitere</Button>}
-      </div>
-    })}
-  </div>
-}
-
-const hours = Array.from({length:24}, (_,i) => i)
-function Timeline({writable, days, names, users, today, time, events, staff, edit, showDay}: GridProps & {
-  writable: boolean, time: string, staff: string, users: User[],
-}) {
-  const scroller = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const box = scroller.current!
-    const scale = box.querySelector('.hour')!.getBoundingClientRect().height
-    const first = Math.min(480, ...events.map(e => minutes(e.start)))
-    box.scrollTop = Math.max(0, first - 18) * scale / 60
-  }, [days[0], days.length])
-  const single = days.length === 1
-  const grid = { '--days': days.length } as CSSProperties
-  return <div className={'timeline' + (single ? ' single' : '')} style={grid} ref={scroller}>
-    <div className="day-headings">
-      <div className="zone" title="Europe/Berlin"><Clock3 size={15}/></div>
-      {days.map(day => <Button variant="plain" key={day} className={day === today ? 'active-day' : ''} onPress={() => showDay(day)}>
-        <span className={'number' + (day === today ? ' current' : '')}>{+day.slice(-2)}</span>
-        <span className="weekday">{formatDay(day, {weekday:'long'})}</span>
-        <span className="short-day">{formatDay(day, {weekday:'short'}).slice(0,2)}</span>
-      </Button>)}
-    </div>
-    <div className="hours-grid">
-      <div className="hours">
-        {hours.map(h => <div key={h} className="hour"><span>{clock(h * 60)}</span></div>)}
-        {days.includes(today) && <span className="time-now" style={{top:minutes(time) / 14.4 + '%'}}>{time}</span>}
-      </div>
-      {days.map(day => {
-        const slots = layout(events.filter(e => e.date === day))
-        return <div key={day} className={'day-track' + (day === today ? ' today' : '')}>
-          {writable ? <Button variant="plain" className="slots" aria-label={'Termin anlegen am ' + formatDay(day)}
-            onPress={({pointerType, target, y}) => {
-              const draft = {date:day, userId:staff || undefined}
-              if (pointerType === 'keyboard' || pointerType === 'virtual') return edit(draft)
-              const quarter = Math.floor(y / target.getBoundingClientRect().height * 96)
-              edit({...draft, start:clock(Math.min(95, Math.max(0, quarter)) * 15)})
-            }}/> : <div className="slots"/>}
-          {slots.map(({event:a, column, count}) => {
-            const duration = minutes(a.end) - minutes(a.start)
-            const name = names.get(a.patientId)
-            const staffName = users.find(user => user.id === a.userId)?.name
-            const label = [name, a.start + ' – ' + a.end, a.type, a.room, staffName, statusLabels[a.status]].filter(Boolean).join(' · ')
-            return <Button variant="plain" key={a.id} className={['event', tone(a.type), duration < 45 && 'compact', duration < 26 && 'short'].filter(Boolean).join(' ')}
-              style={{
-                left: 'calc(' + column * 100 / count + '% + 4px)', width: 'calc(' + 100 / count + '% - 8px)',
-                top: 'calc(' + minutes(a.start) / 14.4 + '% + 1px)', height: 'calc(' + duration / 14.4 + '% - 3px)',
-              }} title={label} aria-label={label} onPress={() => edit(a)}>
-              <strong><span>{name}</span>{a.status === 'completed' ? <CircleCheck size={14}/> : a.notes && <MessageSquareText size={13}/>}</strong>
-              <span className="event-time">{a.start} – {a.end}</span>
-              <span className="event-type">{a.type}{single && ' · ' + [staffName, a.room].filter(Boolean).join(' · ')}</span>
+function Month({ days, names, selected, today, events, edit, showDay }: GridProps & { selected: string }) {
+  return (
+    <div
+      className="month-grid"
+      style={{ gridTemplateRows: '38px repeat(' + days.length / 7 + ', minmax(110px, 1fr))' }}
+    >
+      {['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((d) => (
+        <b key={d}>{d}</b>
+      ))}
+      {days.map((day) => {
+        const items = events.filter((a) => a.date === day)
+        return (
+          <div key={day} className={day.slice(0, 7) === selected.slice(0, 7) ? '' : 'other'}>
+            <Button
+              variant="plain"
+              className={'number' + (day === today ? ' current' : '')}
+              onPress={() => showDay(day)}
+            >
+              {Number(day.slice(-2))}
             </Button>
-          })}
-          {day === today && <span className="time-line" style={{top:minutes(time) / 14.4 + '%'}}/>}
-        </div>
+            {items.slice(0, 2).map((a) => (
+              <Button
+                variant="plain"
+                key={a.id}
+                onPress={() => edit(a)}
+                className={'month-event ' + tone(a.type)}
+              >
+                {a.start} {names.get(a.patientId)}
+              </Button>
+            ))}
+            {items.length > 2 && (
+              <Button variant="plain" className="more" onPress={() => showDay(day)}>
+                + {items.length - 2} weitere
+              </Button>
+            )}
+          </div>
+        )
       })}
     </div>
-  </div>
+  )
+}
+
+const hours = Array.from({ length: 24 }, (_, i) => i)
+function Timeline({
+  writable,
+  days,
+  names,
+  users,
+  today,
+  time,
+  events,
+  staff,
+  edit,
+  showDay,
+}: GridProps & {
+  writable: boolean
+  time: string
+  staff: string
+  users: User[]
+}) {
+  const scroller = useRef<HTMLDivElement>(null)
+  const firstDay = days[0]
+  // Keep the user's scroll position when the same range receives new appointments.
+  const scrollToStart = useEffectEvent(() => {
+    const box = scroller.current!
+    const scale = box.querySelector('.hour')!.getBoundingClientRect().height
+    const first = Math.min(480, ...events.map((e) => minutes(e.start)))
+    box.scrollTop = (Math.max(0, first - 18) * scale) / 60
+  })
+  useLayoutEffect(() => {
+    scrollToStart()
+  }, [firstDay, days.length])
+  const single = days.length === 1
+  const grid = { '--days': days.length } as CSSProperties
+  return (
+    <div className={'timeline' + (single ? ' single' : '')} style={grid} ref={scroller}>
+      <div className="day-headings">
+        <div className="zone" title="Europe/Berlin">
+          <Clock3 size={15} />
+        </div>
+        {days.map((day) => (
+          <Button
+            variant="plain"
+            key={day}
+            className={day === today ? 'active-day' : ''}
+            onPress={() => showDay(day)}
+          >
+            <span className={'number' + (day === today ? ' current' : '')}>{+day.slice(-2)}</span>
+            <span className="weekday">{formatDay(day, { weekday: 'long' })}</span>
+            <span className="short-day">{formatDay(day, { weekday: 'short' }).slice(0, 2)}</span>
+          </Button>
+        ))}
+      </div>
+      <div className="hours-grid">
+        <div className="hours">
+          {hours.map((h) => (
+            <div key={h} className="hour">
+              <span>{clock(h * 60)}</span>
+            </div>
+          ))}
+          {days.includes(today) && (
+            <span className="time-now" style={{ top: minutes(time) / 14.4 + '%' }}>
+              {time}
+            </span>
+          )}
+        </div>
+        {days.map((day) => {
+          const slots = layout(events.filter((e) => e.date === day))
+          return (
+            <div key={day} className={'day-track' + (day === today ? ' today' : '')}>
+              {writable ? (
+                <Button
+                  variant="plain"
+                  className="slots"
+                  aria-label={'Termin anlegen am ' + formatDay(day)}
+                  onPress={({ pointerType, target, y }) => {
+                    const draft = { date: day, userId: staff || undefined }
+                    if (pointerType === 'keyboard' || pointerType === 'virtual') return edit(draft)
+                    const quarter = Math.floor((y / target.getBoundingClientRect().height) * 96)
+                    edit({ ...draft, start: clock(Math.min(95, Math.max(0, quarter)) * 15) })
+                  }}
+                />
+              ) : (
+                <div className="slots" />
+              )}
+              {slots.map(({ event: a, column, count }) => {
+                const duration = minutes(a.end) - minutes(a.start)
+                const name = names.get(a.patientId)
+                const staffName = users.find((user) => user.id === a.userId)?.name
+                const label = [
+                  name,
+                  a.start + ' – ' + a.end,
+                  a.type,
+                  a.room,
+                  staffName,
+                  statusLabels[a.status],
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
+                return (
+                  <Button
+                    variant="plain"
+                    key={a.id}
+                    className={['event', tone(a.type), duration < 45 && 'compact', duration < 26 && 'short']
+                      .filter(Boolean)
+                      .join(' ')}
+                    style={{
+                      left: 'calc(' + (column * 100) / count + '% + 4px)',
+                      width: 'calc(' + 100 / count + '% - 8px)',
+                      top: 'calc(' + minutes(a.start) / 14.4 + '% + 1px)',
+                      height: 'calc(' + duration / 14.4 + '% - 3px)',
+                    }}
+                    title={label}
+                    aria-label={label}
+                    onPress={() => edit(a)}
+                  >
+                    <strong>
+                      <span>{name}</span>
+                      {a.status === 'completed' ? (
+                        <CircleCheck size={14} />
+                      ) : (
+                        a.notes && <MessageSquareText size={13} />
+                      )}
+                    </strong>
+                    <span className="event-time">
+                      {a.start} – {a.end}
+                    </span>
+                    <span className="event-type">
+                      {a.type}
+                      {single && ' · ' + [staffName, a.room].filter(Boolean).join(' · ')}
+                    </span>
+                  </Button>
+                )
+              })}
+              {day === today && <span className="time-line" style={{ top: minutes(time) / 14.4 + '%' }} />}
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
 }

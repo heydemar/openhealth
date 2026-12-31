@@ -10,7 +10,8 @@ from pathlib import Path
 
 from offline import BUILDER, HANDOFF, MIB, RUNTIME, check, digest, manifest, private, publish, regular, signer, write_json
 
-ROOT_FILES = ('.dockerignore', '.env.example', '.gitignore', 'Caddyfile', 'Dockerfile', 'LICENSE',
+QUALITY_FILES = ('eslint.config.mjs', '.prettierrc.json', '.prettierignore')
+ROOT_FILES = (*QUALITY_FILES, '.dockerignore', '.env.example', '.gitignore', 'Caddyfile', 'Dockerfile', 'LICENSE',
               'README.md', 'ROADMAP.md', 'SECURITY.md', 'CONTRIBUTING.md', 'CODE_OF_CONDUCT.md', 'CHANGELOG.md',
               'compose.yaml', 'compose.https.yaml', 'compose.ai.yaml', 'compose.ocr.yaml', 'compose.community.yaml', 'compose.offline-test.yaml', 'compose.hmv.yaml',
               'package.json', 'package-lock.json', 'tsconfig.json', 'tsconfig.server.json', 'tsconfig.tests.json', 'vite.config.ts')
@@ -78,8 +79,10 @@ def app_inputs(sources):
 
 
 def validate_sources(sources):
-    # Older, signed source attachments did not ship the optional OCR service.
+    # Older source attachments predate some services and the incremental code checks.
     required = REQUIRED - {'compose.ocr.yaml','compose.community.yaml','compose.hmv.yaml'}
+    if 'scripts/source-check.mjs' not in sources:
+        required -= set(QUALITY_FILES)
     check(required<=sources.keys() and INPUTS<=sources.keys(),'Auslieferung unvollständig.')
     if 'modules/hmv/manifest.json' in sources:
         check({'compose.hmv.yaml','docs/heilmittelverordnung.sha256','scripts/hmv-data.py',
