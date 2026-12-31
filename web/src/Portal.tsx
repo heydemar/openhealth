@@ -43,6 +43,7 @@ import {
 } from './common'
 import { useDirectory } from './directory'
 import { BookingReceipt, Bookings, WishPanel, moment, publicRequest, slotName } from './PortalAppointments'
+import { HoursDialog, OfficeHoursList, ReasonDialog } from './PortalHours'
 import './portal.css'
 
 const desk = '/portal-staff'
@@ -109,6 +110,12 @@ const messages: Record<Receipt['status'], string> = {
   cancelled: 'Die bisherige Bestätigung gilt nicht mehr. Bitte wenden Sie sich an die Praxis.',
 }
 
+// Names of visit reasons are trimmed and never empty, so neither can clash.
+const other = ''
+const unset = ' '
+const dayStep = 5
+const dayName = (date: string) => formatDay(date, { weekday: 'long', day: 'numeric', month: 'long' })
+
 export function Portal() {
   const [reset, restart] = useState(0)
   return (
@@ -131,9 +138,17 @@ export function PublicBooking({ clear }: { clear: () => void }) {
   const [chosen, select] = useState<PublicSlot | PortalTime>()
   const [wish, filter] = useState<PortalTime>()
   const freeWish = chosen && !('id' in chosen)
+  // Practices without visit reasons keep the plain list of times.
+  const reasons = [...new Set(slots?.flatMap((s) => s.reason ?? []))].sort((a, b) => a.localeCompare(b, 'de'))
+  const [picked, pick] = useState<string>()
+  const reason = reasons.length && picked !== other && !reasons.includes(picked!) ? undefined : picked
+  const [days, showDays] = useState(dayStep)
   const matches = slots?.filter(
-    (slot) => !wish || (slot.date === wish.date && slot.start >= wish.start && slot.end <= wish.end),
+    (slot) =>
+      (!wish || (slot.date === wish.date && slot.start >= wish.start && slot.end <= wish.end)) &&
+      (!reasons.length || reason === (slot.reason ?? other)),
   )
+  const dates = [...new Set(matches?.map((s) => s.date))]
   const [code, keep] = useState('')
   const [receipt, set] = useState<Receipt>()
   const action = useAction()
@@ -281,6 +296,7 @@ export function PublicBooking({ clear }: { clear: () => void }) {
           <h2 ref={heading} tabIndex={-1}>
             {moment(chosen)}
           </h2>
+          {'reason' in chosen && chosen.reason && <b>{chosen.reason}</b>}
           <p>
             Wir benötigen Ihren Namen und Ihr Geburtsdatum für den Abgleich am Empfang sowie eine
             Telefonnummer für Rückfragen.
@@ -357,20 +373,42 @@ export function PublicBooking({ clear }: { clear: () => void }) {
           />
           {wish && <b>Passende freie Zeiten für {moment(wish)}</b>}
           <ErrorBox message={problem} />
+          {!problem && reasons.length > 0 && (
+            <Label>
+              Besuchsgrund
+              <NativeSelect
+                value={reason ?? unset}
+                onChange={(e) => {
+                  pick(e.target.value)
+                  showDays(dayStep)
+                }}
+              >
+                <option value={unset} disabled>
+                  Bitte wählen
+                </option>
+                {reasons.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+                {slots?.some((s) => !s.reason) && <option value={other}>Weitere Termine</option>}
+              </NativeSelect>
+            </Label>
+          )}
           {!problem &&
             (!matches ? (
               <Loading />
-            ) : !matches.length ? (
+            ) : reasons.length > 0 && reason === undefined ? null : !matches.length ? (
               <Empty icon={Clock3}>
                 {wish
                   ? 'Kein passender Platz. Sie können den Zeitraum selbst anfragen.'
                   : 'Zurzeit sind keine Zeiten freigegeben.'}
               </Empty>
-            ) : (
+            ) : !reasons.length ? (
               <div className="portal-list">
                 {matches.map((s) => (
                   <Button variant="plain" key={s.id} onPress={() => select(s)}>
-                    <span>{formatDay(s.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+                    <span>{dayName(s.date)}</span>
                     <b>
                       {s.start} – {s.end}
                     </b>
@@ -378,6 +416,33 @@ export function PublicBooking({ clear }: { clear: () => void }) {
                   </Button>
                 ))}
               </div>
+            ) : (
+              <>
+                {dates.slice(0, days).map((date) => (
+                  <section className="portal-day" key={date} aria-label={dayName(date)}>
+                    <h2>{dayName(date)}</h2>
+                    <div className="portal-times">
+                      {matches
+                        .filter((s) => s.date === date)
+                        .map((s) => (
+                          <Button
+                            variant="outline"
+                            key={s.id}
+                            aria-label={s.start + ' bis ' + s.end}
+                            onPress={() => select(s)}
+                          >
+                            {s.start}
+                          </Button>
+                        ))}
+                    </div>
+                  </section>
+                ))}
+                {dates.length > days && (
+                  <Button variant="outline" onPress={() => showDays((n) => n + dayStep)}>
+                    Weitere Tage anzeigen
+                  </Button>
+                )}
+              </>
             ))}
           <Button
             variant="link"
@@ -397,7 +462,7 @@ export function PublicBooking({ clear }: { clear: () => void }) {
   )
 }
 
-type Sheet = 'release' | 'phone' | PortalRequest
+type Sheet = 'release' | 'phone' | 'reason' | 'hours' | PortalRequest
 export function PortalDesk({ refresh, me }: { refresh: () => void; me: User }) {
   const [revision, reload] = useState(0)
   const [sheet, open] = useState<Sheet>()
@@ -407,7 +472,8 @@ export function PortalDesk({ refresh, me }: { refresh: () => void; me: User }) {
   const board = useQuery<PortalBoard>(desk, revision)
   const staff = useQuery<User[]>('/users', revision)
   const practice = useQuery<Practice>('/practice', revision)
-  const [view, mode] = useState<'requests' | 'slots' | 'bookings'>('requests')
+  const [view, mode] = useState<'requests' | 'slots' | 'hours' | 'bookings'>('requests')
+  const [day, look] = useState('')
   function update(text: string) {
     open(undefined)
     show(text)
@@ -432,6 +498,11 @@ export function PortalDesk({ refresh, me }: { refresh: () => void; me: User }) {
   }))
   const active = slots.filter((s) => s.state === 'open').filter((s) => s.date >= calendarDate())
   const choices = active.filter((s) => s.available)
+  // Office hours can yield hundreds of times. Show those for one day only.
+  const single = active.filter((s) => !s.hoursId)
+  const recurring = active.filter((s) => s.hoursId)
+  const shown = day || recurring[0]?.date
+  const listed = [...single, ...recurring.filter((s) => s.date === shown)]
   const users = staff.data
   const label = (id: string) => slots.find((s) => s.id === id)
   const close = () => {
@@ -483,21 +554,48 @@ export function PortalDesk({ refresh, me }: { refresh: () => void; me: User }) {
         <Toggle isSelected={view === 'slots'} onPress={() => mode('slots')}>
           Freigaben ({active.length})
         </Toggle>
+        <Toggle isSelected={view === 'hours'} onPress={() => mode('hours')}>
+          Sprechzeiten ({board.data.hours.length})
+        </Toggle>
         <Toggle isSelected={view === 'bookings'} onPress={() => mode('bookings')}>
           Buchungen
         </Toggle>
       </div>
       <div role="status">{notice}</div>
       {!sheet && <ErrorBox message={action.error} />}
-      {view === 'bookings' ? (
+      {view === 'hours' ? (
+        <>
+          <div className="portal-buttons">
+            <Button isDisabled={busy || !board.data.reasons.length} onPress={() => launch('hours')}>
+              <Plus />
+              Sprechzeit anlegen
+            </Button>
+            <Button variant="outline" isDisabled={busy} onPress={() => launch('reason')}>
+              <Plus />
+              Besuchsgrund anlegen
+            </Button>
+          </div>
+          <OfficeHoursList
+            {...{ slots, users, update }}
+            reasons={board.data.reasons}
+            hours={board.data.hours}
+          />
+        </>
+      ) : view === 'bookings' ? (
         <Bookings key={revision} {...{ slots, users, revision, update }} />
       ) : view === 'slots' ? (
         <>
           <p>Eine Freigabe reserviert keine Zeit. Die Praxis kann weiter direkt im Kalender buchen.</p>
-          {!active.length ? (
+          {recurring.length > 0 && (
+            <Label className="portal-daypick">
+              Zeiten aus Sprechzeiten am
+              <Input type="date" value={shown} min={calendarDate()} onChange={(e) => look(e.target.value)} />
+            </Label>
+          )}
+          {!listed.length ? (
             <Empty icon={Clock3}>Keine aktuellen Freigaben.</Empty>
           ) : (
-            active.map((s) => (
+            listed.map((s) => (
               <Card as="article" className="portal-row" key={s.id}>
                 <div>
                   <b>{slotName(s, users)}</b>
@@ -570,7 +668,16 @@ export function PortalDesk({ refresh, me }: { refresh: () => void; me: User }) {
           </Button>
         </Modal>
       )}
-      {typeof sheet === 'string' && (
+      {sheet === 'reason' && <ReasonDialog close={close} update={update} />}
+      {sheet === 'hours' && (
+        <HoursDialog
+          close={close}
+          update={update}
+          {...{ users, locations, sites }}
+          reasons={board.data.reasons}
+        />
+      )}
+      {(sheet === 'release' || sheet === 'phone') && (
         <Modal title={release ? 'Zeitfenster freigeben' : 'Telefonanfrage'} onClose={close}>
           <Form
             layout="grid"
@@ -658,7 +765,8 @@ export function PortalDesk({ refresh, me }: { refresh: () => void; me: User }) {
                   </Label>
                 )}
                 <small className="wide">
-                  Außen sichtbar sind Datum und Uhrzeit. Die Praxis prüft jede Anfrage vor der Buchung.
+                  Außen sichtbar sind Datum und Uhrzeit. Regelmäßige Zeiten unter „Sprechzeiten“ anlegen. Die
+                  Praxis prüft jede Anfrage vor der Buchung.
                 </small>
               </>
             ) : (

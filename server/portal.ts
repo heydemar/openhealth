@@ -5,9 +5,16 @@ import { z } from 'zod'
 import { appointmentFileSchema } from '../shared/household-office.js'
 import { appointmentTypes } from '../shared/types.js'
 import {
+  hoursInput,
   matchesContact,
+  maxOffered,
+  occurrences,
+  offered,
   portalHorizon,
+  reasonInput,
   receiptDays,
+  type HoursInput,
+  type ReasonInput,
   type PortalTime,
   type PortalBooking,
   type PortalBoard,
@@ -36,7 +43,7 @@ import { practitionerSql } from './access.js'
 import { writeOnce } from './operations.js'
 import { day } from './calendar-day.js'
 import { checkVisitTravel } from './visits.js'
-import { checkSiteTravel } from './sites.js'
+import { checkAssignment, checkSiteTravel } from './sites.js'
 import { readPractice } from './practice.js'
 import { livePilot, pilotLock } from './pilot-state.js'
 
@@ -100,7 +107,15 @@ export const wishRequest = receipt.extend({
   wish: z.strictObject({ date: day, start: time, end: time }).refine((t) => t.start < t.end),
 })
 
-type Window = z.infer<typeof publish> & { kind: 'slot'; state: PortalSlot['state'] }
+type Window = z.infer<typeof publish> & {
+  kind: 'slot'
+  state: PortalSlot['state']
+  reason?: string
+  hoursId?: string
+}
+type Reason = ReasonInput & { kind: 'reason'; state: 'open' | 'closed' }
+type Hours = HoursInput & { kind: 'hours'; state: 'open' | 'closed' }
+type Value = Window | Inquiry | Reason | Hours
 type Inquiry = {
   kind: 'request'
   channel: PortalRequest['channel']
@@ -137,22 +152,23 @@ const digest = (s: string) => createHash('sha256').update(s).digest('hex')
 
 // Separate UUID ranges let the unauthenticated list load only releases. A
 // receipt is generated before the first send. Never store or log its secret.
-function requestId(secret: string) {
-  const h = digest('portal/request/' + secret)
+function stableId(range: 'a' | 'b', text: string) {
+  const h = digest(text)
   return [
-    'b' + h.slice(1, 8),
+    range + h.slice(1, 8),
     h.slice(8, 12),
     '4' + h.slice(13, 16),
     'a' + h.slice(17, 20),
     h.slice(20, 32),
   ].join('-')
 }
-function decode<T extends Window | Inquiry>({ encrypted, ...row }: RecordRow, kind: T['kind']): Stored<T> {
+const requestId = (secret: string) => stableId('b', 'portal/request/' + secret)
+function decode<T extends Value>({ encrypted, ...row }: RecordRow, kind: T['kind']): Stored<T> {
   const value = readJson<T>('extension/' + row.id, encrypted)
   if (value.kind !== kind) throw invalid()
   return { ...row, value }
 }
-async function one<T extends Window | Inquiry>(db: PoolClient, id: string, kind: T['kind'], lock = false) {
+async function one<T extends Value>(db: PoolClient, id: string, kind: T['kind'], lock = false) {
   const {
     rows: [row],
   } = await db.query<RecordRow>(
@@ -162,7 +178,7 @@ async function one<T extends Window | Inquiry>(db: PoolClient, id: string, kind:
   )
   return row && decode<T>(row, kind)
 }
-async function save(db: PoolClient, row: Stored<Window | Inquiry>, patient?: string) {
+async function save(db: PoolClient, row: Stored<Value>, patient?: string) {
   const result = await db.query(
     `UPDATE extension_records SET revision=revision+1,encrypted=$2,patient_id=coalesce($3,patient_id)
     WHERE id=$1 AND revision=$4 AND feature='portal'`,
@@ -171,7 +187,7 @@ async function save(db: PoolClient, row: Stored<Window | Inquiry>, patient?: str
   if (!result.rowCount) throw stale()
   row.revision++
 }
-async function create<T extends Window | Inquiry>(db: PoolClient, id: string, value: T) {
+async function create<T extends Value>(db: PoolClient, id: string, value: T) {
   const {
     rows: [row],
   } = await db.query<RecordRow>(
@@ -181,26 +197,109 @@ async function create<T extends Window | Inquiry>(db: PoolClient, id: string, va
   )
   return decode<T>(row, value.kind)
 }
-async function released(db: PoolClient) {
+async function stored(db: PoolClient) {
   const { rows } = await db.query<RecordRow>(`SELECT ${columns} FROM extension_records WHERE feature='portal'
     AND id>='a0000000-0000-0000-0000-000000000000' AND id<'b0000000-0000-0000-0000-000000000000'
     AND created_at>clock_timestamp()-interval '200 days'`)
-  return rows
-    .map((row) => decode<Window>(row, 'slot'))
-    .sort(
-      (a, b) =>
-        a.value.date.localeCompare(b.value.date) ||
-        a.value.start.localeCompare(b.value.start) ||
-        a.id.localeCompare(b.id),
-    )
+  return rows.map((row) => decode<Window>(row, 'slot'))
+}
+async function settings(db: PoolClient) {
+  const { rows } = await db.query<RecordRow>(`SELECT ${columns} FROM extension_records WHERE feature='portal'
+    AND id>='c0000000-0000-0000-0000-000000000000' AND id<'e0000000-0000-0000-0000-000000000000' ORDER BY created_at,id`)
+  const reasons = rows
+    .filter((r) => r.id[0] === 'c')
+    .map((r) => decode<Reason>(r, 'reason'))
+    .filter((r) => r.value.state === 'open')
+  const hours = rows
+    .filter((r) => r.id[0] === 'd')
+    .map((r) => decode<Hours>(r, 'hours'))
+    .filter((r) => r.value.state === 'open')
+  return { reasons, hours }
+}
+type Place = { userId: string; room: string }
+const sharesPlace = (a: Place, b: Place) =>
+  a.userId === b.userId || (!!a.room && a.room.toLowerCase() === b.room.toLowerCase())
+const overlaps = (a: { start: string; end: string }, b: { start: string; end: string }) =>
+  a.start < b.end && a.end > b.start
+
+// Office hours yield times on demand. An occurrence only becomes a record
+// once somebody requests it or staff close it, see claim(). Its ID is derived
+// from the office hours, so it stays the same before and after that point.
+async function released(db: PoolClient) {
+  const slots = await stored(db)
+  const { reasons, hours } = await settings(db)
+  const today = calendarDate()
+  const byDay = new Map<string, Stored<Window>[]>()
+  for (const s of slots) byDay.set(s.value.date, [...(byDay.get(s.value.date) ?? []), s])
+  const extra = hours.flatMap((h) => {
+    const reason = reasons.find((r) => r.id === h.value.reasonId)?.value
+    if (!reason) return []
+    const { userId, room } = h.value
+    return occurrences(h.value, reason.minutes, today)
+      .filter(
+        (t) =>
+          !byDay
+            .get(t.date)
+            ?.some(
+              ({ value: s }) =>
+                overlaps(s, t) && (s.state === 'closed' ? s.hoursId === h.id : sharesPlace(s, h.value)),
+            ),
+      )
+      .map((t): Stored<Window> => ({
+        id: stableId('a', ['portal/slot', h.id, t.date, t.start].join('/')),
+        revision: 1,
+        createdAt: new Date(),
+        patientId: null,
+        value: {
+          kind: 'slot',
+          state: 'open',
+          ...t,
+          userId,
+          room,
+          type: reason.type,
+          reason: reason.name,
+          hoursId: h.id,
+        },
+      }))
+  })
+  return [...slots, ...extra].sort(
+    (a, b) =>
+      a.value.date.localeCompare(b.value.date) ||
+      a.value.start.localeCompare(b.value.start) ||
+      a.id.localeCompare(b.id),
+  )
+}
+// Lock a slot. The first request for an occurrence of office hours stores it.
+// Holding the office hours serializes this with a second request for the
+// same time and with staff ending the hours.
+async function claim(db: PoolClient, id: string) {
+  const find = async () => (await released(db)).find((s) => s.id === id)
+  const known = await one<Window>(db, id, 'slot', true)
+  if (known) return known
+  const hoursId = (await find())?.value.hoursId
+  if (!hoursId) return
+  await one<Hours>(db, hoursId, 'hours', true)
+  const winner = await one<Window>(db, id, 'slot', true)
+  if (winner) return winner
+  const slot = await find()
+  return slot && create<Window>(db, id, slot.value)
 }
 
-function publicSlot({ id, value: { date, start, end } }: Stored<Window>): PublicSlot {
-  return { id, date, start, end }
+function publicSlot({ id, value: { date, start, end, reason } }: Stored<Window>): PublicSlot {
+  return { id, date, start, end, ...(reason && { reason }) }
 }
 function staffSlot(row: Stored<Window>, available: boolean): PortalSlot {
-  const { userId, room, type, state } = row.value
-  return { ...publicSlot(row), userId, room, type, state, revision: row.revision, available }
+  const { userId, room, type, state, hoursId } = row.value
+  return {
+    ...publicSlot(row),
+    userId,
+    room,
+    type,
+    state,
+    revision: row.revision,
+    available,
+    ...(hoursId && { hoursId }),
+  }
 }
 
 // This projection is advisory. Only insertAppointment, under calendar locks,
@@ -234,9 +333,23 @@ async function free(db: PoolClient, slots: Stored<Window>[]) {
     [JSON.stringify(candidates)],
   )
   const allowed = new Set(rows.map((r) => r.id))
+  // Travel only matters on days with other appointments of the same person.
+  const { rows: days } = await db.query<{ key: string }>(
+    `SELECT DISTINCT to_char(day,'YYYY-MM-DD')||user_id AS key FROM appointments
+    WHERE cancelled_at IS NULL AND day BETWEEN $1 AND $2`,
+    [
+      candidates.map((c) => c.day).reduce((a, b) => (a < b ? a : b)),
+      candidates.map((c) => c.day).reduce((a, b) => (a > b ? a : b)),
+    ],
+  )
+  const busy = new Set(days.map((d) => d.key))
   for (const slot of slots) {
     if (!allowed.has(slot.id)) continue
     try {
+      if (!busy.has(slot.value.date + slot.value.userId)) {
+        if (practice.travelMinutes !== undefined) checkAssignment(practice, slot.value)
+        continue
+      }
       await checkSiteTravel(db, practice, slot.value)
       await checkVisitTravel(db, slot.value)
     } catch (e) {
@@ -247,11 +360,15 @@ async function free(db: PoolClient, slots: Stored<Window>[]) {
   return allowed
 }
 async function available(db: PoolClient, id: string) {
-  const slot = await one<Window>(db, id, 'slot', true)
+  const slot = await claim(db, id)
   if (!slot || !(await free(db, [slot])).has(id)) throw unavailable()
   return slot
 }
 
+function setting<T extends Reason | Hours>({ id, revision, value }: Stored<T>) {
+  const { kind: _, state: __, ...fields } = value
+  return { id, revision, ...fields }
+}
 async function board(db: PoolClient): Promise<PortalBoard> {
   const slots = await released(db)
   const available = await free(db, slots)
@@ -276,7 +393,13 @@ async function board(db: PoolClient): Promise<PortalBoard> {
       conflict: slotId !== id && !available.has(slotId),
     })
   }
-  return { slots: slots.map((s) => staffSlot(s, available.has(s.id))), requests }
+  const { reasons, hours } = await settings(db)
+  return {
+    slots: slots.map((s) => staffSlot(s, available.has(s.id))),
+    requests,
+    reasons: reasons.map(setting),
+    hours: hours.map(setting),
+  }
 }
 
 async function identify(db: PoolClient, secret: string, lock = false) {
@@ -541,7 +664,7 @@ async function moveBooking(db: PoolClient, req: Request, input: z.infer<typeof m
   if (!old || !future(old.value)) throw stale()
   const target = input.action === 'offer' ? input.slotId : move?.slotId
   if (!target) throw stale()
-  const slot = input.action === 'withdraw' ? undefined : await one<Window>(db, target, 'slot', true)
+  const slot = input.action === 'withdraw' ? undefined : await claim(db, target)
   const patch = slot
     ? {
         date: slot.value.date,
@@ -758,11 +881,7 @@ export function portalRouters(pool: Pool) {
       if (
         existing.some(
           ({ value: s }) =>
-            s.state === 'open' &&
-            s.date === input.date &&
-            s.start < input.end &&
-            s.end > input.start &&
-            (s.userId === input.userId || (input.room && s.room.toLowerCase() === input.room.toLowerCase())),
+            s.state === 'open' && s.date === input.date && overlaps(s, input) && sharesPlace(s, input),
         )
       )
         throw new ApiError(409, 'Eine andere Freigabe überschneidet sich mit diesem Zeitfenster.')
@@ -777,10 +896,114 @@ export function portalRouters(pool: Pool) {
     })
     res.status(201).json(result)
   })
+  // Reasons and office hours are immutable. Staff end them and add new ones,
+  // so a request never points at a time that has since moved.
+  const settingsLock = (db: PoolClient) => db.query('SELECT pg_advisory_xact_lock(1122,1)')
+  staff.post('/reasons', async (req, res) => {
+    const input = reasonInput.parse(req.body)
+    res.status(201).json(
+      await writeOnce(req, pool, async (db) => {
+        await settingsLock(db)
+        const { reasons } = await settings(db)
+        if (reasons.some((r) => r.value.name.toLowerCase() === input.name.toLowerCase()))
+          throw new ApiError(409, 'Diesen Besuchsgrund gibt es bereits.')
+        const row = await create<Reason>(db, randomUUID().replace(/^./, 'c'), {
+          ...input,
+          kind: 'reason',
+          state: 'open',
+        })
+        await audit(db, req.user.id, 'portal.reason.created', row.id)
+        return setting(row)
+      }),
+    )
+  })
+  staff.post('/hours', async (req, res) => {
+    const input = hoursInput.parse(req.body)
+    if (input.from < calendarDate()) throw new ApiError(400, 'Die Sprechzeit frühestens ab heute anlegen.')
+    res.status(201).json(
+      await writeOnce(req, pool, async (db) => {
+        await settingsLock(db)
+        const { reasons, hours } = await settings(db)
+        const reason = reasons.find((r) => r.id === input.reasonId)?.value
+        if (!reason) throw new ApiError(409, 'Der Besuchsgrund ist nicht mehr verfügbar. Bitte neu laden.')
+        if (!offered(input, reason.minutes))
+          throw new ApiError(400, 'Die Sprechzeit ist kürzer als ein Termin.')
+        const total = hours.reduce(
+          (sum, { value: h }) =>
+            sum + offered(h, reasons.find((r) => r.id === h.reasonId)?.value.minutes ?? Infinity),
+          0,
+        )
+        if (total + offered(input, reason.minutes) > maxOffered)
+          throw new ApiError(400, 'Zu viele Zeiten. Bitte den Vorlauf oder die Sprechzeit verkürzen.')
+        if (
+          !(
+            await db.query(`SELECT 1 FROM users u WHERE u.id=$1 AND u.active AND (${practitionerSql})`, [
+              input.userId,
+            ])
+          ).rowCount
+        )
+          throw new ApiError(409, 'Die Behandlungsperson ist nicht verfügbar.')
+        const practice = await readPractice(db)
+        if (practice.travelMinutes !== undefined) checkAssignment(practice, input)
+        if (
+          hours.some(
+            ({ value: h }) =>
+              sharesPlace(h, input) &&
+              overlaps(h, input) &&
+              h.weekdays.some((d) => input.weekdays.includes(d)) &&
+              (!h.until || h.until >= input.from) &&
+              (!input.until || input.until >= h.from),
+          )
+        )
+          throw new ApiError(409, 'Eine andere Sprechzeit überschneidet sich mit diesem Zeitraum.')
+        const row = await create<Hours>(db, randomUUID().replace(/^./, 'd'), {
+          ...input,
+          kind: 'hours',
+          state: 'open',
+        })
+        await audit(db, req.user.id, 'portal.hours.created', row.id)
+        return setting(row)
+      }),
+    )
+  })
+  staff.post('/reasons/:id/close', async (req, res) => {
+    const input = expected.parse(req.body)
+    await writeOnce(req, pool, async (db) => {
+      await settingsLock(db)
+      const row = await one<Reason>(db, identifier.parse(req.params.id), 'reason', true)
+      if (!row || row.value.state !== 'open' || row.revision !== input.revision) throw stale()
+      if ((await settings(db)).hours.some((h) => h.value.reasonId === row.id))
+        throw new ApiError(409, 'Zuerst die Sprechzeiten mit diesem Besuchsgrund beenden.')
+      row.value.state = 'closed'
+      await save(db, row)
+      await audit(db, req.user.id, 'portal.reason.closed', row.id)
+    })
+    res.status(204).end()
+  })
+  staff.post('/hours/:id/close', async (req, res) => {
+    const input = expected.parse(req.body)
+    await writeOnce(req, pool, async (db) => {
+      await settingsLock(db)
+      const row = await one<Hours>(db, identifier.parse(req.params.id), 'hours', true)
+      if (!row || row.value.state !== 'open' || row.revision !== input.revision) throw stale()
+      row.value.state = 'closed'
+      await save(db, row)
+      // Already requested times are records of their own. Close them as well.
+      for (const { id, value } of await stored(db)) {
+        if (value.hoursId !== row.id) continue
+        const slot = await one<Window>(db, id, 'slot', true)
+        if (slot?.value.state !== 'open') continue
+        slot.value.state = 'closed'
+        await save(db, slot)
+      }
+      await audit(db, req.user.id, 'portal.hours.closed', row.id)
+    })
+    res.status(204).end()
+  })
   staff.post('/slots/:id/close', async (req, res) => {
     const input = expected.parse(req.body)
     await writeOnce(req, pool, async (db) => {
-      const row = await one<Window>(db, identifier.parse(req.params.id), 'slot', true)
+      const row = await claim(db, identifier.parse(req.params.id))
       if (!row || row.value.state !== 'open' || row.revision !== input.revision) throw unavailable()
       row.value.state = 'closed'
       await save(db, row)

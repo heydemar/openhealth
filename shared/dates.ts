@@ -21,6 +21,8 @@ export function plusDays(day: string, days: number) {
   d.setUTCDate(d.getUTCDate() + days)
   return iso(d)
 }
+/** Monday is 0. */
+export const weekday = (day: string) => (asDate(day).getUTCDay() + 6) % 7
 export function monday(day: string) {
   return plusDays(day, -(asDate(day).getUTCDay() + 6) % 7)
 }

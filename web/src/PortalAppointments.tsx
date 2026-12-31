@@ -16,7 +16,9 @@ import { api, ErrorBox, fullName, Loading, Modal, padDate, saveFile, useAction, 
 
 export const moment = (t: PortalTime) => padDate(t.date) + ' · ' + t.start + ' – ' + t.end
 export const slotName = (s: PortalSlot, users: User[]) =>
-  [moment(s), users.find((u) => u.id === s.userId)?.name, s.site, s.room].filter(Boolean).join(' · ')
+  [moment(s), s.reason, users.find((u) => u.id === s.userId)?.name, s.site, s.room]
+    .filter(Boolean)
+    .join(' · ')
 
 // Public surface. Deliberately separate from the workbench API client,
 // identity lookups and its persistent login.

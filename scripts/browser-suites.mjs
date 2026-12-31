@@ -7,7 +7,7 @@ const standard = `
 accessibility ai-report ai-review billing calendar communication community country coverage desk
 devices discharge discharge-personal document-inbox exercises form-builder handover hmv-smoke home
 home-network household household-office household-rides maintenance marketplace partner patient-app
-physio pilot-active pilot-control planning portal portfolio portfolio-issuer practice-overview
+physio pilot-active pilot-control planning portal portal-hours portfolio portfolio-issuer practice-overview
 profiles quota quota-board records rehearsal remedies search session setup sites speech start studio
 tablet team today video visits waiting workflows
 `
