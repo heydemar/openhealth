@@ -6,6 +6,7 @@ import {randomUUID} from 'node:crypto'
 import {calendarDate,monday,plusDays} from '../shared/dates.ts'
 import {testServer} from '../server/testing.ts'
 import {testProvider} from '../server/test-provider.ts'
+import {browserFixture} from './browser-fixture.mjs'
 
 test('Urlaub sperrt Buchungen. Empfang löst den Terminwunsch ein und verschiebt per Tastatur', {timeout:90000},async t=>{
   const {url,login}=await testServer(t,false,testProvider,true)
@@ -25,15 +26,8 @@ test('Urlaub sperrt Buchungen. Empfang löst den Terminwunsch ein und verschiebt
     return response.json()
   }
   const start=plusDays(monday(calendarDate()),7)
-  const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
-  const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL || undefined,headless:true})
-  const context=await browser.newContext({locale:'de-DE',viewport:{width:1360,height:850}})
-  const [name,value]=session.cookie.split('=')
-  await context.addCookies([{name,value,url:url+'/',httpOnly:true,sameSite:'Strict'}])
-  const page=await context.newPage()
-  const errors=[]
-  page.setDefaultTimeout(10000)
-  page.on('pageerror',e=>errors.push(e.message))
+  const newPage=await browserFixture(t,url)
+  const page=await newPage({session})
   mkdirSync('output/playwright',{recursive:true})
   const snap=id=>page.screenshot({path:'output/playwright/kalender-'+id+'.png'})
   const click=name=>page.getByRole('button',{name,exact:true}).click()
@@ -102,9 +96,8 @@ test('Urlaub sperrt Buchungen. Empfang löst den Terminwunsch ein und verschiebt
     assert.equal(rows[0].date,plusDays(start,2))
     assert.equal(rows[0].start,'09:15')
     assert.equal(rows[0].revision,2)
-    assert.deepEqual(errors,[])
   } catch(e) {
     await snap('fehler-04')
     throw e
-  } finally {await browser.close()}
+  }
 })

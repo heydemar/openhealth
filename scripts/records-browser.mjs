@@ -33,6 +33,20 @@ test('Aufnahme, Zuordnung, freigegebene Behandlung, Quarantäne, Teilkopie und P
     await click('Patienten')
     await click('Neuer Patient')
     for(const [name,value] of Object.entries({...patient,firstName:'Clara'})) await field(name).fill(value)
+    // Identical top-level messages must still lead to three different UI states.
+    const error='Synthetische Meldung'
+    const changeMessage=async route=>{
+      const response=await route.fetch()
+      await route.fulfill({response,json:{...await response.json(),error}})
+    }
+    await page.route(url+'/patients',route=>route.fulfill({status:400,json:{
+      error,code:'validation_error',fieldErrors:{firstName:'Testhinweis zum Vornamen'},
+    }}),{times:1})
+    await click('Patient anlegen')
+    await see(dialog.getByText('Testhinweis zum Vornamen'))
+    assert.equal(await field('firstName').getAttribute('aria-invalid'),'true')
+    assert.equal(await field('firstName').inputValue(),'Clara')
+    await page.route(url+'/patients',changeMessage,{times:1})
     await click('Patient anlegen')
     await see(dialog.getByText('Mögliche Verwechslung'))
     await snap('aufnahme-03')
@@ -50,6 +64,19 @@ test('Aufnahme, Zuordnung, freigegebene Behandlung, Quarantäne, Teilkopie und P
       assert.ok(res.ok,method+' '+endpoint+' '+res.status)
       return res.json()
     }
+    await click('Stammdaten')
+    await field('phone').fill('Lokaler Entwurf')
+    await request('','PATCH',{revision:1,phone:'Anderer Arbeitsplatz'})
+    await page.route(path,changeMessage,{times:1})
+    await click('Speichern',dialog)
+    await see(dialog.getByRole('heading',{name:'Änderungen vergleichen'}))
+    await see(dialog.getByText('Anderer Arbeitsplatz'))
+    await dialog.getByText('Meine Eingabe',{exact:true}).click()
+    await click('Auswahl übernehmen',dialog)
+    assert.equal(await field('phone').inputValue(),'Lokaler Entwurf')
+    await click('Speichern',dialog)
+    await dialog.waitFor({state:'detached'})
+    assert.equal((await request('')).phone,'Lokaler Entwurf')
     await click('Aktenzuordnung')
     await click('Akte verknüpfen')
     await dialog.getByRole('searchbox').fill('Klara')

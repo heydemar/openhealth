@@ -1,5 +1,5 @@
 {
-  "hash": "9e1173a12510fbf143fe9d10f76a7225d2370fdca34935f157b52b758db4f8ba",
+  "hash": "0db4e1494aaedf918154a53ffe29577dee0e08270525c644a2db275ae5a22375",
   "english": {
     "/info/title": "Series and service records",
     "/info/description": "Active declarative series modules from schema 10. The installed manifest sets the appointment type, service options, templates and report requirement. Current patient access applies. Only practice administrators see the worklist. Book via the calendar API with seriesId and, for replacements, replacesId.",

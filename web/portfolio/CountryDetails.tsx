@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import {saveFile} from '@/local-file'
 import {Button,Toggle} from '@/components/ui/button'
 import {Disclosure,DisclosureTrigger} from '@/components/ui/disclosure'
 import {Label} from '@/components/ui/field'
@@ -14,12 +15,7 @@ import {roots} from '../country-data'
 export type Text=(de:string,en:string)=>string
 export type Props={book:Book,all:Catalogue,t:Text,lang:'de'|'en',act:(s:Step)=>void}
 export function save(name:string,value:unknown){
-  const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)+'\n'],{type:'application/json'}))
-  const a=document.createElement('a')
-  a.href=url
-  a.download=name
-  a.click()
-  setTimeout(()=>URL.revokeObjectURL(url),20000)
+  saveFile(new Blob([JSON.stringify(value,null,2)+'\n'],{type:'application/json'}),name)
 }
 export function Input({title,extension,accept,reset}:{title:string,extension:string,reset?:()=>void,accept:(value:unknown)=>Promise<void>|void}){
   const [busy,wait]=useState(false),[error,warn]=useState('')

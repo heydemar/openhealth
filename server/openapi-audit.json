@@ -88,7 +88,7 @@
       "SessionHeader":{"type":"apiKey","in":"header","name":"X-OpenHealth-Session"}
     },
     "responses": {
-      "BadInput":{"description":"Ungültige Eingabe","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}},
+      "BadInput":{"description":"Ungültige Eingabe","content":{"application/json":{"schema":{"$ref":"openapi-pilot.json#/components/schemas/ValidationError"}}}},
       "Unauthorized":{"description":"Sitzung fehlt oder ist beendet","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}},
       "Forbidden":{"description":"Fehlendes Recht oder unzulässige Herkunft","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
     },

@@ -65,6 +65,9 @@ function expand(value, file, stack = []) {
   return Object.fromEntries(Object.entries(value).map(([k,v]) => [k, expand(v, file, stack)]))
 }
 
+// Fill description-only REST errors without overwriting record-specific conflicts.
+const errors = documents.get('openapi-pilot.json').components.responses
+const defaults = { 400: errors.Invalid, 409: errors.Conflict, 422: errors.Invalid }
 const input = {}
 const routes = new Set()
 for (const [filename, document] of documents) {
@@ -77,6 +80,18 @@ for (const [filename, document] of documents) {
     if (document.paths[path].$ref) { delete doc.paths[path]; continue }
     for (const [method, operation] of Object.entries(item)) {
       if (!operation.responses) continue
+      for (const [status, response] of Object.entries(operation.responses)) {
+        if (!response.content && defaults[status]) {
+          response.content = expand(defaults[status].content, 'openapi-pilot.json')
+        }
+        if (defaults[status]) {
+          const schema = response.content['application/json'].schema
+          for (const variant of schema.oneOf ?? [schema]) {
+            assert.ok(variant.required.includes('error') && variant.required.includes('code'))
+            if (status !== '409') assert.equal(variant.properties.code.const, 'validation_error')
+          }
+        }
+      }
       operation.operationId ??= group === 'quota' && slugMap[method + ' ' + path]
       assert.match(operation.operationId, /^[A-Za-z][A-Za-z0-9]+$/)
       const route = group + '/' + operation.operationId

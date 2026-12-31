@@ -33,7 +33,9 @@ import type { IdentityProvider } from './keycloak.js'
 import { exchangeRouter } from './exchange.js'
 import { practiceRouter } from './practice.js'
 import { clinicalRouter } from './clinical.js'
-import { appointmentRouter } from './appointments.js'
+import type { ApiErrorDetails } from '../shared/api-error.js'
+import { patientInput } from '../shared/patient-input.js'
+import { appointmentInput, appointmentRouter } from './appointments.js'
 import { ApiError, checkReadSession } from './helpers.js'
 import { createModuleRouter } from './modules/index.js'
 import { profileRouter } from './profiles.js'
@@ -65,22 +67,35 @@ const guardApi = (appOrigin: string): RequestHandler => (req, res, next) => {
   next()
 }
 
+// Only publish known field names. Record keys and Zod diagnostics may contain input data.
+const editableFields = new Set([...Object.keys(patientInput.shape), ...Object.keys(appointmentInput.shape), 'revision'])
+function validationDetails(error: z.ZodError): ApiErrorDetails {
+  const fieldErrors: Record<string, string> = {}
+  for (const issue of error.issues) {
+    const [field] = issue.path
+    if (issue.path.length !== 1 || typeof field !== 'string' || !editableFields.has(field) || field in fieldErrors) continue
+    fieldErrors[field] = issue.code === 'too_big' ? 'Bitte die Eingabe kürzen.'
+      : issue.code === 'invalid_format' ? 'Bitte das Format prüfen.' : 'Bitte die Eingabe prüfen.'
+  }
+  return { code: 'validation_error', ...(Object.keys(fieldErrors).length && { fieldErrors }) }
+}
+
 const handleError: ErrorRequestHandler = (error, _req, res, _next) => {
   if (error instanceof ApiError) {
-    res.status(error.status).json({ error: error.message, current: error.current })
+    res.status(error.status).json({ error: error.message, ...error.details })
   } else if (error instanceof z.ZodError) {
     const issue = error.issues[0]
     const message = issue?.code === 'custom' ? issue.message
       : 'Bitte prüfen Sie die Eingaben und Pflichtfelder.'
-    res.status(400).json({ error: message })
+    res.status(400).json({ error: message, ...validationDetails(error) })
   } else if (error.code === '23505') {
-    res.status(409).json({ error: error.constraint === 'users_email_key'
+    res.status(409).json({ code: 'conflict', error: error.constraint === 'users_email_key'
       ? 'Diese E-Mail-Adresse ist bereits vergeben.' : error.constraint === 'users_oidc_identity_key'
         ? 'Diese Keycloak-ID ist bereits einem anderen Konto zugeordnet.' : 'Dieser Eintrag ist bereits vorhanden.' })
   } else if (error.type === 'entity.too.large') {
     res.status(413).json({ error: 'Die Anfrage ist zu groß.' })
   } else if (error.status === 400 || error.status === 415 || error.code === '22021') {
-    res.status(400).json({ error: 'Ungültige Anfrage.' })
+    res.status(400).json({ code: 'validation_error', error: 'Ungültige Anfrage.' })
   } else {
     // Driver and validation messages can include patient data, never log them.
     console.error('Interner Fehler', error.code ?? error.name)

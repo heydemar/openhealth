@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import {readFile} from 'node:fs/promises'
 import {join} from 'node:path'
+import {jsonDownload} from './json-download.mjs'
 import {randomUUID} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {fields,steps} from '../shared/maintenance.ts'
@@ -109,10 +110,8 @@ test('Wartung · getrennte Sicherungsstände, gespeicherte Übergabe und geprüf
   await press('Diagnosepaket herunterladen')
   assert.deepEqual(exports,[])
   await field('Inhalt und Empfängergruppe geprüft').check()
-  const [file]=await Promise.all([page.waitForEvent('download'),press('Diagnosepaket herunterladen')])
-  assert.equal(file.suggestedFilename(),'OpenHealth-Diagnose.json')
-  const actual=await readFile(await file.path(),'utf8')
-  await file.delete()
+  const {raw:actual,name:filename}=await jsonDownload(page,button('Diagnosepaket herunterladen'))
+  assert.equal(filename,'OpenHealth-Diagnose.json')
   assert.ok(!actual.includes(marker))
   assert.equal(actual,shown)
   assert.deepEqual(JSON.parse(actual),expected)

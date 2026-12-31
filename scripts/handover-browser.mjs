@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {readFile} from 'node:fs/promises'
+import {jsonDownload} from './json-download.mjs'
 import {test} from 'node:test'
 import {open} from '../server/data-protection.ts'
 import {exerciseFixture} from '../server/exercises-fixture.ts'
@@ -46,21 +46,18 @@ test('Berichtsübergabe · Sechs Einheiten, kontrollierte Vorschau, separate Dat
     await button('Datei erstellen',modal).click()
     const code=await modal.getByLabel('Übergabecode').inputValue()
     assert.ok(/^[0-9a-f]{64}$/.test(code))
-    const downloading=page.waitForEvent('download')
-    await button('Datei herunterladen',modal).click()
-    const link=await downloading
-    const raw=await readFile(await link.path(),'utf8')
-    await link.delete()
+    const {raw,name}=await jsonDownload(page,button('Datei herunterladen',modal))
     assert.doesNotMatch(raw,/Maja Testfall|Verordnung Nord|Interne Notiz|Plan A · Testkarte/)
     assert.equal(raw.includes(code),false)
     const file=JSON.parse(raw)
+    assert.equal(raw,JSON.stringify(file))
     assert.equal(file.format,'openhealth-transfer-v1')
     delivery={code,buffer:Buffer.from(raw)}
     const packet=JSON.parse(open(file.format,Buffer.from(file.payload,'base64url'),Buffer.from(code,'hex')).toString())
     assert.equal(packet.recipient,recipient)
     assert.equal(packet.text,text)
     assert.equal(packet.purpose,purpose)
-    assert.equal(link.suggestedFilename(),'uebergabe-'+packet.id+'.json')
+    assert.equal(name,'uebergabe-'+packet.id+'.json')
     assert.doesNotMatch(JSON.stringify(packet),/Interne Notiz|Fremder Bericht|Testkarte|patientId|reportId|seriesId/)
     await button('Schließen',modal).click()
     await panel.locator('summary').filter({hasText:recipient}).click()

@@ -246,7 +246,8 @@
             }
           },
           "409": {
-            "description": "Geänderter Stand oder Zeitfenster nicht mehr verfügbar. Erneut abrufen."
+            "description": "Geänderter Stand oder Zeitfenster nicht mehr verfügbar. Erneut abrufen.",
+            "content": {"application/json": {"schema": {"$ref": "openapi-pilot.json#/components/responses/AppointmentConflict/content/application~1json/schema"}}}
           },
           "423": {
             "description": "Zugang während der Pilotsimulation gesperrt."

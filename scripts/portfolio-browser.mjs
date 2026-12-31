@@ -149,7 +149,12 @@ test('Praxiswechsel · vom Offline-Leser zur getrennten Empfangspraxis und zurü
   await page.emulateMedia({media:'print'})
   assert.doesNotMatch(await page.locator('body').innerText(),/Testfall/)
   await page.emulateMedia({media:'screen'})
+  // Verify the print action, then let page.pdf own the single headless print job.
+  await page.evaluate(() => {
+    window.print = () => { document.documentElement.dataset.printRequested = 'true' }
+  })
   await check();await click('Übergabe drucken')
+  await page.locator('html[data-print-requested=true]').waitFor()
   await page.emulateMedia({media:'print'})
   const paper=await page.locator('body').innerText()
   assert.match(paper,/Papierempfang/)

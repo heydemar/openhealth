@@ -1,5 +1,6 @@
 import { FormActions } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
+import { ApiError } from './api-error'
 import { sendRequest, resetRetries } from './retry'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Alert } from '@/components/ui/alert'
@@ -26,9 +27,7 @@ export function setSessionId(id?: string) {
   sessionId = id
 }
 
-export class ApiError extends Error {
-  constructor(message: string, readonly status: number, readonly current?:unknown) { super(message) }
-}
+export { ApiError }
 
 export async function api<T>(url: string, method = 'GET', body?: unknown, signal?: AbortSignal, id = sessionId): Promise<T> {
   // The standalone demo never sends searches or other input to a server.
@@ -52,7 +51,7 @@ export async function api<T>(url: string, method = 'GET', body?: unknown, signal
     if (res.status === 401 && id && id === sessionId) window.dispatchEvent(new Event('sessionexpired'))
     if (res.status === 204) return undefined as T
     const data = await res.json().catch(() => { throw new ApiError('Keine gültige Antwort vom Praxisserver.', res.status) })
-    if (!res.ok) throw new ApiError(data.error ?? 'Die Anfrage ist fehlgeschlagen.', res.status, data.current)
+    if (!res.ok) throw new ApiError(data?.error ?? 'Die Anfrage ist fehlgeschlagen.', res.status, data)
     return data as T
   })
 }
@@ -69,7 +68,10 @@ export async function fileApi(url: string, file?: File, payload?:object, signal?
   },()=>id===sessionId,async response=>{
     if (id !== sessionId) throw new Error('Die Sitzung wurde gewechselt.')
     if (response.status === 401) window.dispatchEvent(new Event('sessionexpired'))
-    if (!response.ok) throw new Error((await response.json().catch(() => null))?.error || 'Dateiübertragung fehlgeschlagen.')
+    if (!response.ok) {
+      const data = await response.json().catch(() => null)
+      throw new ApiError(data?.error || 'Dateiübertragung fehlgeschlagen.', response.status, data)
+    }
     return response
   })
 }

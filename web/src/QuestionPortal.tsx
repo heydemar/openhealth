@@ -6,14 +6,10 @@ import { FileInput, NativeCheckbox } from '@/components/ui/input'
 import {useState} from 'react'
 import {envelopeSchema,networkRoute,type Envelope} from '../../shared/home-network'
 import {parseFile} from '../../shared/portfolio-copy'
-import {ErrorBox,useAction} from './common'
+import {ErrorBox,saveFile,useAction} from './common'
 
 function save(file:Envelope) {
-  const link=document.createElement('a')
-  link.download='Beleg.json'
-  link.href=URL.createObjectURL(new Blob([JSON.stringify(file)],{type:'application/json'}))
-  link.click()
-  setTimeout(()=>URL.revokeObjectURL(link.href),20000)
+  saveFile(new Blob([JSON.stringify(file)],{type:'application/json'}),'Beleg.json')
 }
 
 export function QuestionPortal({practice}:{practice:string}){

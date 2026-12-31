@@ -24,7 +24,7 @@ const time = z.iso.time({ precision: -1 })
 const period = z.object({ from: day, to: day }).refine(range => range.from <= range.to, {
   error: 'Das Ende des Zeitraums liegt vor dem Beginn.',
 })
-const appointmentInput = z.strictObject({
+export const appointmentInput = z.strictObject({
   patientId: identifier,
   userId: identifier,
   date: day,
@@ -120,7 +120,7 @@ async function editable(db:PoolClient,req:Request,id:string,revision:number,patc
   if (!current) throw new ApiError(404,'Termin nicht gefunden.')
   if (current.cancelledAt) throw new ApiError(409,'Dieser Termin wurde bereits abgesagt.')
   if (current.locked) throw new ApiError(409,'Eine Dokumentation ist bereits zugeordnet. Der Termin bleibt erhalten.')
-  if (current.revision !== revision) throw new ApiError(409,'Der Termin wurde inzwischen geändert.',decode(current))
+  if (current.revision !== revision) throw new ApiError(409,'Der Termin wurde inzwischen geändert.',{code:'revision_conflict',current:decode(current)})
   if (patch?.patientId && patch.patientId!==current.patientId && await imported(db,id)) {
     throw new ApiError(409,'Bei übernommenen Terminen ist die Zuordnung unveränderlich. Bitte absagen und neu planen.')
   }

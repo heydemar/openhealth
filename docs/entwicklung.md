@@ -168,6 +168,40 @@ verpflichtenden Tests gelaufen sind.
 | [Suchzeiten messen](suchmessung.md) | `PILOT_BROWSER=1 npm run benchmark:patients` und `npm run benchmark:search` mit eigener Testdatenbank |
 | [Geräte vergleichen](vergleichsmessung.md) | Nach dem Build `npm run benchmark:report -- run --out probe.json` für Browserzeiten und beide API-Messungen |
 
+### Browsertests
+
+Nach `npm run build` mit eigener Testdatenbank (`TEST_DATABASE_URL`) und lokalem
+Playwright startet `npm run test:browser` den Standardlauf. Bei Bedarf verweist
+`PLAYWRIGHT_MODULE` auf die lokale `playwright/index.mjs` und `BROWSER_CHANNEL`
+auf einen installierten Browser, etwa `chrome`.
+
+```sh
+npm run test:browser -- calendar team
+npm run --silent test:browser -- --list
+node --test scripts/browser-suites.test.mjs
+```
+
+Der erste Aufruf wählt zwei Tests aus. Die beiden anderen prüfen die Zuordnung
+ohne Browser oder Datenbank. Neue Tests unter `scripts/<name>-browser.mjs` in
+[der Testauswahl](../scripts/browser-suites.mjs) unter `standard` ergänzen.
+Für einen separaten Lauf dort unter `separate` den Grund eintragen. Dazu gehören
+unter anderem Keycloak mit Docker, der Lasttest mit zehn Sitzungen und Tests mit
+eigenen Offline-Paketen oder Demo-Builds. Der Standardlauf prüft Muster 13 mit
+leerem Katalog. Für den vorbereiteten Prüfbestand gibt es `npm run test:hmv`.
+Die Dokumentation prüft ihre gebaute Website separat mit
+`npm --prefix developer-docs run check:browser`.
+
+[Die Browserhilfe](../scripts/browser-fixture.mjs) öffnet pro Seite einen eigenen
+Kontext, sammelt Seitenfehler und schließt den Browser am Testende. Anmeldung und
+Navigation bleiben getrennt, damit ein Test vor dem Laden Anfragen beobachten kann.
+
+```js
+const newPage = await browserFixture(t, url)
+const staff = await newPage({session: await login()})
+const guest = await newPage()
+await staff.goto(new URL(url).origin)
+```
+
 ## Weiterführende Dokumentation
 
 - [REST-API und Ereignisse](../server/README.md)
