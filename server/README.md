@@ -334,11 +334,20 @@ Neuanlagen die Seiten verschieben.
 `PATCH /patients/:id` und `PATCH /appointments/:id` erwarten etwa
 `{"revision":1,"phone":"123"}` bzw. `{"revision":1,"room":"Nord"}`.
 `DELETE /appointments/:id?revision=1` prüft ebenfalls die Revision. Ohne
-positive Revisionsnummer folgt 400. Ein veralteter Stand liefert 409 mit
-`error` und dem lesbaren aktuellen Objekt `current`. Eingaben vergleichen,
+positive Revisionsnummer folgt 400. Die Oberfläche wertet den stabilen
+`code` aus. Der Text in `error` bleibt für die Anzeige bestimmt.
+
+| HTTP | `code` | Angaben für den Dialog |
+| --- | --- | --- |
+| 400 oder 422 | `validation_error` | Optional enthält `fieldErrors` je bekanntem Feld einen Hinweis, etwa `{"email":"Bitte das Format prüfen."}`. Ohne passenden Feldhinweis die allgemeine Meldung anzeigen. |
+| 409 | `duplicate_patient` | `current` enthält die freigegebenen Treffer zur Identitätsprüfung. |
+| 409 | `revision_conflict` | `current` enthält die lesbare aktuelle Fassung der Person oder des Termins. |
+| 409 | `conflict` | Anderer Konflikt, etwa eine Doppelbuchung. Keinen Versionsvergleich öffnen. |
+
+Bei `revision_conflict` die Eingaben mit `current` vergleichen,
 Entscheidung einholen und mit neuer Vorgangskennung und aktueller Revision
 senden. Bei erfolgreicher Änderung erhöht sich die Revision um eins.
-Bei einer möglichen Dublette enthält `current` stattdessen
+Bei `duplicate_patient` enthält `current`
 `kind: "duplicates"`, die sichtbaren Treffer, deren Gesamtzahl und ein
 `token`. Nach Prüfung nur für eine tatsächlich andere Person den Wert als
 `duplicateToken` erneut senden. Andere 409-Antworten wie eine

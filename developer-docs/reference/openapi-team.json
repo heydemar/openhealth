@@ -1,5 +1,5 @@
 {
-  "hash": "1cf316f265b8b9bbf0b3ab8b83f0463ec408ecc03aded516f34bbfb4bea400bc",
+  "hash": "40f371572ed0f3cc3b53bfa9a2df1d5caf7c1f4874f01f0f32536ecbd5243d38",
   "english": {
     "/info/title": "Treatment team",
     "/info/description": "Practice administrator operations. Patient access changes end the affected user's sessions. POST /users accepts a teamOnly boolean for new accounts. Coverage and treatment team restrictions are mutually exclusive. GET /me returns teamOnly only while restricted.",

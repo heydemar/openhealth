@@ -266,7 +266,7 @@
       "Id": {"name": "id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/Id"}}
     },
     "responses": {
-      "Invalid": {"description": "Ungültige Eingabe.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+      "Invalid": {"description": "Ungültige Eingabe.", "content": {"application/json": {"schema": {"$ref": "openapi-pilot.json#/components/schemas/ValidationError"}}}},
       "Unauthorized": {
         "description": "Sitzung oder Sitzungsheader fehlt oder ist ungültig.",
         "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
@@ -281,21 +281,9 @@
       },
       "Conflict": {
         "description": "Konflikt mit dem gespeicherten Stand, der Belegung, dem Modulstatus oder der Vorgangskennung.",
-        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+        "content": {"application/json": {"schema": {"$ref": "openapi-pilot.json#/components/schemas/ConflictError"}}}
       },
-      "AppointmentConflict": {
-        "description": "Bei veralteter Revision enthält current den aktuellen Stand. Bei anderen Konflikten fehlt current.",
-        "content": {
-          "application/json": {
-            "schema": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["error"],
-              "properties": {"error": {"type": "string"}, "current": {"$ref": "#/components/schemas/Appointment"}}
-            }
-          }
-        }
-      },
+      "AppointmentConflict": {"$ref": "openapi-pilot.json#/components/responses/AppointmentConflict"},
       "TooLarge": {
         "description": "Größenlimit für Anfrage oder Aktenkopie überschritten.",
         "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}

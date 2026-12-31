@@ -39,7 +39,7 @@
         },
         "responses": {
           "201": {"description":"Gespeicherter Eintrag im Formular booking. Bei Nachrücken für Rückmeldungen die neue Kennung verwenden.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/BookingEntry"}}}},
-          "409": {"description":"Kein direkt buchbarer Platz, doppelte Anmeldung, falsche Reihenfolge, veraltete Kennung, inaktives Modul oder abweichende Wiederholung. Vor dem nächsten Schritt Belegung neu lesen.","content":{"application/json":{"schema":{"$ref":"openapi-modules.json#/components/responses/Error/content/application~1json/schema"}}}},
+          "409": {"description":"Kein direkt buchbarer Platz, doppelte Anmeldung, falsche Reihenfolge, veraltete Kennung, inaktives Modul oder abweichende Wiederholung. Vor dem nächsten Schritt Belegung neu lesen.","content":{"application/json":{"schema":{"$ref":"openapi-pilot.json#/components/schemas/ConflictError"}}}},
           "default": {"$ref":"openapi-modules.json#/components/responses/Error"}
         }
       }
@@ -89,7 +89,7 @@
         }}}},
         "responses": {
           "204": {"description":"Fassung übernommen und protokolliert."},
-          "409": {"description":"Übernahme gesperrt oder Vergleich veraltet. Vorschau erneut prüfen.","content":{"application/json":{"schema":{"$ref":"openapi-modules.json#/components/responses/Error/content/application~1json/schema"}}}},
+          "409": {"description":"Übernahme gesperrt oder Vergleich veraltet. Vorschau erneut prüfen.","content":{"application/json":{"schema":{"$ref":"openapi-pilot.json#/components/schemas/ConflictError"}}}},
           "default": {"$ref":"openapi-modules.json#/components/responses/Error"}
         }
       }

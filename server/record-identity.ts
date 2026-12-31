@@ -62,7 +62,7 @@ export async function identityCheck(db:PoolClient,req:Request,person:Omit<Patien
   ])).digest('hex')
   if (signature!==token) {
     const review:DuplicateReview={kind:'duplicates',token:signature,matches,total:revisions.length}
-    throw new ApiError(409,'Ähnliche Stammdaten gefunden. Bitte die Zuordnung prüfen.',review)
+    throw new ApiError(409,'Ähnliche Stammdaten gefunden. Bitte die Zuordnung prüfen.',{code:'duplicate_patient',current:review})
   }
   return true
 }

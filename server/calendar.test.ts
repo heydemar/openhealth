@@ -36,6 +36,21 @@ async function fixture(t:TestContext) {
   return {pool,call,staff,slot,otherId}
 }
 
+test('Kalender liefert den aktuellen Termin nur beim Versionskonflikt',pg,async t=>{
+  const {call,slot}=await fixture(t)
+  const appointment=await call(path,slot)
+  const overlap=await call(path,slot,409)
+  assert.equal(overlap.code,'conflict')
+  assert.ok(!('current' in overlap))
+  const endpoint=path+'/'+appointment.id
+  const stale=await call(endpoint,{revision:2,room:'Ost'},409,'PATCH')
+  assert.equal(stale.code,'revision_conflict')
+  assert.deepEqual(stale.current,appointment)
+  const invalid=await call(endpoint,{revision:1,start:'25:00'},400,'PATCH')
+  assert.equal(invalid.code,'validation_error')
+  assert.equal(typeof invalid.fieldErrors.start,'string')
+})
+
 test('Terminfolge bleibt bei Überschneidungen vollständig aus. Wiederholung und Sommerzeit ändern keine Termine',pg,async t=>{
   const {call,pool,slot}=await fixture(t)
   const blocker=await call(path,{...slot,date:'2028-04-03'})

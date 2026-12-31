@@ -1,5 +1,5 @@
 {
-  "hash": "9c8f3dc9c4e9740047ad1495814e79791f787c36ce54805a5bada2cf51dbaef9",
+  "hash": "8de5457eaa89af8fd16179a0da04dd52b1c646d49108f1bd65b5c1c2ee5490fe",
   "english": {
     "/info/title": "Calendar",
     "/info/description": "Scheduling starts at schema 10 and waitlist matching at schema 15. See the pilot contract for individual bookings and queries. Linked bookings and requests also require module scheduling rights. Cancellations stay in history. Appointment status and proof of service are separate.",
@@ -45,7 +45,6 @@
     "/components/responses/Forbidden/description": "Disallowed origin or insufficient permissions.",
     "/components/responses/NotFound/description": "Resource missing or outside access scope.",
     "/components/responses/Conflict/description": "State, availability, module status or request key conflict.",
-    "/components/responses/AppointmentConflict/description": "For a stale revision, current contains the latest state. Other conflicts omit current.",
     "/components/responses/TooLarge/description": "The request or record export exceeds the size limit.",
     "/components/responses/Unsupported/description": "Unsupported media type.",
     "/components/responses/Internal/description": "Internal server error.",

@@ -61,7 +61,7 @@ function describe(raw:unknown,n:number):ImportItem {
 
 function explain(error:unknown,item:ImportItem) {
   if (error instanceof ApiError && [400,404,409].includes(error.status)) {
-    if ((error.current as {kind?:string}|undefined)?.kind==='duplicates') {
+    if (error.details?.code==='duplicate_patient') {
       item.status='duplicate'
       item.message='Ähnliche Stammdaten gefunden. Identität separat klären und Quelle berichtigen.'
     } else {

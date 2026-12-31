@@ -1,5 +1,5 @@
 {
-  "hash": "db295a4364e56b72b7dd273cd8e49c3b4c032742964b8d025d3fd3d2c2a52182",
+  "hash": "2d58852b7b20c480fb65690343f100893114611313042bbc35d6a5002e77393b",
   "english": {
     "/info/title": "Core and pilot",
     "/info/description": "Record and multi-user operations from schema 10. Patient lists use summary records. PATCH and appointment deletion require the revision you read. JSON requests are limited to 256 KiB. All listed permissions apply. Coverage and practitioner accounts need current grants. Only practice administrators manage /coverage. Changes end the affected substitute's sessions.",
@@ -85,6 +85,7 @@
     "/components/responses/Forbidden/description": "Disallowed origin or insufficient permissions.",
     "/components/responses/NotFound/description": "Resource missing or outside access scope.",
     "/components/responses/Conflict/description": "State, availability, module status or request key conflict.",
+    "/components/responses/PatientCreationConflict/description": "For possible duplicates, current contains the visible matches to review.",
     "/components/responses/PatientConflict/description": "For stale revisions, current contains the latest state. For possible duplicates it contains matches to review.",
     "/components/responses/AppointmentConflict/description": "For a stale revision, current contains the latest state. Other conflicts omit current.",
     "/components/responses/TooLarge/description": "The request or record export exceeds the size limit.",

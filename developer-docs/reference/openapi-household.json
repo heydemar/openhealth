@@ -1,5 +1,5 @@
 {
-  "hash": "6519ec22aa5cccbdc2d748ea3d069fad3334c63ba6b937ba3b1b645abffa8c3c",
+  "hash": "aab7e1abd824fddf4837750b4cd8ff62a402efc92929a5dd69e4da935f3e5183",
   "english": {
     "/info/title": "Home appointment changes",
     "/info/description": "Use synthetic data in the local lab with the appointment portal enabled and pilot simulation off. Patient requests use a code in the JSON body without a staff login. Reception staff need practice-wide access. Use German local time. Verify the source and contents of unsigned WishFile and AppointmentFile documents separately. These files grant no API access. See docs/terminabgleich.md.",

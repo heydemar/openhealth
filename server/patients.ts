@@ -8,21 +8,10 @@ import type { Pool, PoolClient } from 'pg'
 import { z } from 'zod'
 import { readJson, sealJson } from './data-protection.js'
 import { saveDraft, treatmentTime } from './clinical.js'
-import { calendarDate } from '../shared/dates.js'
+import { patientInput } from '../shared/patient-input.js'
 import type { ChartEntry, NewEntry, NewPatient, Patient } from '../shared/types.js'
 import { checkReadSession, ApiError, audit, identifier, requirePatient, requirePermission, transaction } from './helpers.js'
 
-const patientInput = z.strictObject({
-  firstName: z.string().trim().min(1).max(100),
-  lastName: z.string().trim().min(1).max(100),
-  birthDate: z.iso.date().refine(day => day >= '0001-01-01' && day <= calendarDate(), {
-    error: 'Das Geburtsdatum ist ungültig oder liegt in der Zukunft.',
-  }),
-  phone: z.string().trim().max(80),
-  email: z.string().trim().max(254).email().or(z.literal('')),
-  address: z.string().trim().max(500),
-  insurance: z.string().trim().max(200),
-})
 export const newPatient = patientInput.extend({
   phone: patientInput.shape.phone.default(''),
   email: patientInput.shape.email.default(''),
@@ -112,7 +101,7 @@ export function patientRouter(pool: Pool) {
       const {rows:[row]}=await db.query('SELECT id,revision,protected_data FROM patients WHERE id=$1 FOR UPDATE',[id])
       if (!row) throw new ApiError(404,'Patient nicht gefunden.')
       const current = decodePatient(row)
-      if (current.revision !== revision) throw new ApiError(409,'Die Stammdaten wurden inzwischen geändert.',current)
+      if (current.revision !== revision) throw new ApiError(409,'Die Stammdaten wurden inzwischen geändert.',{code:'revision_conflict',current})
       const {id: _id,revision: _version,...original} = current
       const values = {...original,...patch}
       if ((['firstName','lastName','birthDate'] as const).some(k=>values[k]!==original[k]) &&

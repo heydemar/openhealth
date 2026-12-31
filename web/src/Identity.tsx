@@ -16,8 +16,8 @@ export function useIdentityCheck() {
   const [review,set]=useState<DuplicateReview>()
   const reset=()=>set(undefined)
   function check(error:unknown) {
-    if (error instanceof ApiError && error.status===409 && (error.current as DuplicateReview)?.kind==='duplicates') {
-      set(error.current as DuplicateReview)
+    if (error instanceof ApiError && error.duplicateReview) {
+      set(error.duplicateReview)
       return true
     }
     return false
