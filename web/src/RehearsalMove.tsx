@@ -1,3 +1,4 @@
+import { scrollFocus } from '@/components/scroll-focus'
 import { Button, Toggle } from '@/components/ui/button'
 import { Disclosure, DisclosureTrigger } from '@/components/ui/disclosure'
 import { Label } from '@/components/ui/field'
@@ -58,7 +59,7 @@ export function Transfer({changed}:{changed:()=>void}){
           <Button variant="outline" onPress={()=>download({...report,token:undefined},report.committed?'Importabgleich':'Importvorschau')}><ArrowDownToLine/>Prüfbericht</Button>
         </div></div>
       <p>{report.committed?'Die bestätigte Übernahme ist abgeschlossen. Den zweiten Durchlauf mit derselben Quelle prüfen.':'Die Vorschau verändert den fachlichen Bestand nicht. „Danach“ zeigt den erwarteten Bestand.'}</p>
-      <div className="rh-scroll" tabIndex={0} role="region" aria-label="Bestandsvergleich">
+      <div className="rh-scroll" ref={scrollFocus} role="region" aria-label="Bestandsvergleich">
         <Table><thead><TableRow>{['Bereich','Quelle','Vorher','Neu','Vorhanden','Zurückgestellt','Danach'].map(name=><TableHead key={name}>{name}</TableHead>)}</TableRow></thead>
           <tbody>{report.counts.map(row=><TableRow key={row.kind}><TableHead>{importLabels[row.kind]}</TableHead>
             {[row.source,row.before,row.added,row.existing,row.deferred,row.after].map((n,i)=><TableCell key={i}>{n}</TableCell>)}</TableRow>)}</tbody></Table>

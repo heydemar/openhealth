@@ -1,3 +1,4 @@
+import { scrollFocus } from '@/components/scroll-focus'
 import { Button, Toggle } from '@/components/ui/button'
 import { Disclosure, DisclosureTrigger } from '@/components/ui/disclosure'
 import { Label } from '@/components/ui/field'
@@ -86,7 +87,7 @@ export function Statistics({pid,allow}:{pid:string,allow:boolean}) {
     {(person||active.length>0)&&<div className="hm-buttons">{active.map(([k,v])=><Button variant="plain" key={k} onPress={()=>filter({...f,[k]:''})}>{k} · {v} ×</Button>)}
       <Button variant="link" onPress={()=>{scope(false);filter({})}}>Alle Filter zurücksetzen</Button></div>}
     <div className="hm-inset" role="status">{rows.length} {rows.length===1?'Verordnung':'Verordnungen'} · {sum.qty} Einheiten · {sum.cents===null?'Preise unvollständig':money(sum.cents)}</div>
-    <div className="hm-scroll" tabIndex={0}><Table><thead><TableRow>{['Datum','Person','Geboren','Versicherten-Nr.','Gruppe','Blanko','ICD','Bedarf','Menge','Preis'].map(k=><TableHead key={k}>{k}</TableHead>)}</TableRow></thead>
+    <div className="hm-scroll" ref={scrollFocus} role="region" aria-label="Verordnungen"><Table><thead><TableRow>{['Datum','Person','Geboren','Versicherten-Nr.','Gruppe','Blanko','ICD','Bedarf','Menge','Preis'].map(k=><TableHead key={k}>{k}</TableHead>)}</TableRow></thead>
       <tbody>{rows.map(i=><TableRow key={i.id}><TableCell><Button variant="link" onPress={()=>open(i)} aria-label={'Details '+i.order.group+' '+i.person.first}>{padDate(i.order.date)}</Button></TableCell>
         <TableCell>{columns(i).Name}</TableCell><TableCell>{padDate(i.person.birth)}</TableCell><TableCell>{i.person.card.SKT4124||i.person.card.Versicherten_ID}</TableCell>
         <TableCell>{i.order.group}</TableCell><TableCell>{i.order.blank?'Ja':'Nein'}</TableCell><TableCell>{columns(i).ICD}</TableCell>

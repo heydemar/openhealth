@@ -11,7 +11,7 @@ import {demand,parseFile} from '../../shared/portfolio'
 import {accept,choose,destination,eligible,newQuestion,printable,response,sendQuestion,
   type Exchange,type Question,type Selection} from '../../shared/home-conversation'
 import {offlineExample,type Envelope,type ResponseBody,type Ticket} from '../../shared/home-network'
-import {date,download,original,read,task,type Props} from './parts'
+import {date,download,original,read,useTask,type Props} from './parts'
 
 const saveLetter=(file:Envelope)=>download('Terminfrage.json',JSON.stringify(file))
 const when=(t:Ticket)=>t.practice+' · '+date(t.day)+' um '+t.time+' Uhr'
@@ -62,7 +62,7 @@ function FollowUp({q,save}:{q:Question,save:(q:Question)=>void}) {
 function History({folder,update}:Props) {
   const state=folder.conversation
   const [id,focus]=useState(state.exchanges[0]?.questionId||state.questions[0]?.id)
-  const {run,busy,error}=task()
+  const {run,busy,error}=useTask()
   const q=state.questions.find(v=>v.id===id)
   return <div className="split screen">
     <section className="sheet">
@@ -142,7 +142,7 @@ export function Conversation({folder,update}:Props) {
   const [target,set]=useState<Target>()
   const [preview,review]=useState<Preview>()
   const [version,clear]=useState(0)
-  const {run,busy,error}=task()
+  const {run,busy,error}=useTask()
   const copies=eligible(folder.copies)
   function reset(){
     review(undefined);pick([]);set(undefined);clear(n=>n+1)

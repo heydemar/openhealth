@@ -10,7 +10,7 @@ import {applyReply,cancelRide,commonTimes,compare,currentRide,invitation,ordered
   requestRide,rideSummary,sendInvitation,wishFor,type Comparison,type Interval,type Ride,type RideState,type Trip} from '../../shared/household-rides'
 import type {WishFile} from '../../shared/household-office'
 import {parseFile} from '../../shared/portfolio-copy'
-import {Check,date,download,read,task,type Props} from './parts'
+import {Check,date,download,read,useTask,type Props} from './parts'
 import {blankWindow,RideContent,WindowEditor,Windows} from './RideFields'
 
 type Save=(next:RideState,message:string)=>boolean
@@ -31,7 +31,7 @@ function Code({value}:{value:string}) {
 
 // Review the exact minimized message again when re-downloading or notifying a previous contact.
 function Output({item}:{item:Ride|Comparison}) {
-  const {run,busy,error}=task()
+  const {run,busy,error}=useTask()
   const msg=invitation(item),withdrawn=msg.kind==='withdrawn'
   const alive=useRef(true)
   useEffect(()=>{alive.current=true;return ()=>{alive.current=false}},[])
@@ -56,7 +56,7 @@ function Output({item}:{item:Ride|Comparison}) {
 }
 
 function ReplyFile({state,save,trips,id}:{id:string}&Data) {
-  const {run,busy,error}=task()
+  const {run,busy,error}=useTask()
   return <div className="ride-stack">
     <Label>Antwort der Begleitperson<FileInput accept=".json" disabled={busy} onChange={e=>{
       const file=e.target.files?.[0]
@@ -71,7 +71,7 @@ function ReplyFile({state,save,trips,id}:{id:string}&Data) {
 }
 
 function ConfirmRequest({item,save,next,back}:{item:Ride|Comparison,save:Save,next:RideState,back:()=>void}) {
-  const {run,busy,error}=task()
+  const {run,busy,error}=useTask()
   const alive=useRef(true)
   useEffect(()=>{alive.current=true;return ()=>{alive.current=false}},[])
   return <div className="ride-stack" inert={busy}>
@@ -104,7 +104,7 @@ function ConfirmRequest({item,save,next,back}:{item:Ride|Comparison,save:Save,ne
 function RequestForm({state,save,trip}:Data&{trip:Trip}) {
   const [preview,set]=useState<RideState>()
   const [who,person]=useState(''),[where,point]=useState('')
-  const {run,error}=task()
+  const {run,error}=useTask()
   return <section className="sheet">
     {preview?<ConfirmRequest item={preview.rides[0]} next={preview} save={save} back={()=>set(undefined)}/>:<>
       <h2>{state.rides.some(r=>r.trip.id===trip.id)?'Neue Begleitung anfragen':'Begleitung anfragen'}</h2>
@@ -200,7 +200,7 @@ function Pickups(props:Data&{initialTrip?:string}) {
 function Wish({comparison:c,windows}:{comparison:Comparison,windows:Interval[]}) {
   const [range,change]=useState(windows[0])
   const [wish,show]=useState<WishFile>()
-  const {run,error}=task()
+  const {run,error}=useTask()
   return <section className="sheet">
     <h2>Gemeinsame Zeit</h2>
     <Windows items={windows}/>
@@ -244,7 +244,7 @@ function Compare({save,state,trips}:Data) {
   const [person,who]=useState('')
   const [own,edit]=useState([blankWindow()])
   const [preview,set]=useState<Comparison>()
-  const {run,error}=task()
+  const {run,error}=useTask()
   return <section className="sheet">
     <h2><CalendarRange/>Zeiten vergleichen</h2>
     {preview?<ConfirmRequest item={preview} next={{...state,comparison:preview}} save={save} back={()=>set(undefined)}/>:<>
@@ -268,7 +268,7 @@ function Compare({save,state,trips}:Data) {
 function Timing(props:Data){
   const {state,save}=props,c=state.comparison
   const [other,edit]=useState([blankWindow()])
-  const {run,error}=task()
+  const {run,error}=useTask()
   if(!c)return <div className="pair">
     <Compare {...props}/>
     <section className="sheet">

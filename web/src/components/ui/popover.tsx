@@ -35,7 +35,7 @@ export function Popover({button, label, children, className, align = 'right', va
       document.removeEventListener('pointerdown', pointer)
     }
   }, [open])
-  return <div className="popover tw:relative tw:shrink-0" data-slot="popover" ref={ref} onKeyDown={e=>{
+  return <div role="presentation" className="popover tw:relative tw:shrink-0" data-slot="popover" ref={ref} onKeyDown={e=>{
     if(open && e.key==='Escape') {
       e.preventDefault()
       e.stopPropagation()

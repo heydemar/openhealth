@@ -60,6 +60,14 @@ test('Isolierter KI-Testplatz · Original, Ton und Vorschlag vergleichen, verwer
   for(let i=44;i<wav.length;i+=2) wav.writeInt16LE((i*1901)%997-498,i)
   await dialog.locator('input[accept=".wav"]').setInputFiles({name:'probe.wav',mimeType:'audio/wav',buffer:wav})
   await page.waitForFunction(()=>document.querySelector('audio')?.duration===0.5)
+  await page.waitForFunction(()=>document.querySelector('audio track')?.track.cues?.length===1)
+  const captions=await dialog.locator('audio').evaluate(audio=>{
+    const track=audio.textTracks[0]
+    const cue=track.cues[0]
+    const transcript=document.getElementById(audio.getAttribute('aria-details'))
+    return {kind:track.kind,text:cue.text,start:cue.startTime,end:cue.endTime,transcript:transcript?.textContent}
+  })
+  assert.deepEqual(captions,{kind:'captions',text:'Mustertext zum Prüfen',start:0,end:0.5,transcript:'Mustertext zum Prüfen'})
   assert.equal(await editor.inputValue(),original+' Geprüft.')
   await press('Anhängen')
   assert.equal(await editor.inputValue(),original+' Geprüft.\n\nMustertext zum Prüfen')

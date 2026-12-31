@@ -14,7 +14,7 @@ import {openDesk} from '../../shared/discharge-storage'
 import {Board} from './DischargeBoards'
 import {EvidenceExamples} from './DischargeEvidence'
 import {History,Post,Review,Save,Sheet} from './DischargeFiles'
-import {read,task} from './parts'
+import {read,useTask} from './parts'
 
 const icons={hospital:Hospital,practice:Building2,careA:HeartHandshake,careB:HeartHandshake,lab:FlaskConical,pharmacy:ShieldCheck}
 const pages=['Aufgaben','Postfach','Verlauf'] as const
@@ -22,7 +22,7 @@ const single=(s:Desk):Network=>({[s.role]:s})
 type Start=(net:Network)=>void
 
 function StartPage({start}:{start:Start}){
-  const {run,error,busy}=task()
+  const {run,error,busy}=useTask()
   return <div className="oh-grid">
     <section className="oh-intro">
       <small>OpenHealth · Entlassungsprobe 9.0</small>

@@ -42,12 +42,14 @@ export function DialogSurface({labelledBy, onClose, children, className, dismiss
       })
     }
   }, [])
-  return <DialogPrimitive ref={ref} aria-labelledby={labelledBy} data-slot="dialog" className={className}
-    render={({ref, ...props}) => <dialog {...props} ref={ref as Ref<HTMLDialogElement>} onKeyDown={containTab}
-      onCancel={event => {event.preventDefault(); onClose()}}
-      onClick={event => {if (dismissOnBackdrop && event.target === event.currentTarget) onClose()}}/>}>
-    {children}
-  </DialogPrimitive>
+  return <div role="presentation" style={{display:'contents'}} onKeyDown={containTab}
+    onClick={event => {if (dismissOnBackdrop && event.target === ref.current) onClose()}}>
+    <DialogPrimitive ref={ref} aria-labelledby={labelledBy} data-slot="dialog" className={className}
+    render={({ref, ...props}) => <dialog {...props} ref={ref as Ref<HTMLDialogElement>}
+      onCancel={event => {event.preventDefault(); onClose()}}/>}>
+      {children}
+    </DialogPrimitive>
+  </div>
 }
 
 export function Dialog({title, onClose, children, className, closeLabel = 'Schließen'}: {

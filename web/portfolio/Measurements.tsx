@@ -8,7 +8,7 @@ import {FileDown,Footprints,Watch} from 'lucide-react'
 import {exampleFitbit,exampleMeasurements,fitbitSelection,importReadings,localTime,manualReading,readFitbitSteps,
   readingKey,reviewMeasurements,units,type Measurement,type Review,type StepArchive} from '../../shared/home-diary'
 import {parseFile} from '../../shared/portfolio'
-import {date,download,read,task,type Props} from './parts'
+import {date,download,read,useTask,type Props} from './parts'
 
 const origins={all:'Alle Quellen',file:'Aus Datei',manual:'Von Hand'}
 const statuses={new:'Neu',duplicate:'Schon vorhanden',conflict:'Abweichender Wert'}
@@ -32,7 +32,7 @@ function Reading({m}:{m:Measurement}) {
 function Manual({day,folder,update}:Props&{day:string}){
   const [stamp,change]=useState(day+'T'+localTime(new Date()))
   const [zone,setZone]=useState(()=>utcOffset(day,stamp.slice(11)))
-  const {run,error,busy}=task()
+  const {run,error,busy}=useTask()
   return <Form className="sheet" onSubmit={e=>{
     e.preventDefault()
     const form=e.currentTarget, values=new FormData(form)
@@ -66,7 +66,7 @@ function ImportPreview({folder,update}:Props) {
   const [preview,show]=useState<{input:unknown,review:Review[]}>()
   const [selected,choose]=useState<number[]>([])
   const [fitbit,format]=useState(false),[archive,load]=useState<StepArchive>()
-  const {run,error,busy}=task()
+  const {run,error,busy}=useTask()
   function reset(){show(undefined);choose([])}
   function clear(){reset();load(undefined)}
   function review(input:unknown){show({input,review:reviewMeasurements(folder.diary,input)})}

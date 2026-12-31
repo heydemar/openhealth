@@ -1,10 +1,12 @@
+import { scrollFocus } from '@/components/scroll-focus'
 import { Button } from '@/components/ui/button'
 import { Disclosure, DisclosureTrigger } from '@/components/ui/disclosure'
 import { FieldSet, Label } from '@/components/ui/field'
 import { FileInput, NativeCheckbox } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
-import {useEffect, useRef, useState} from 'react'
+import { DictationAudio } from '@/components/dictation-audio'
+import {useEffect, useId, useRef, useState} from 'react'
 import { FileVolume2, Sparkles } from 'lucide-react'
 import type {ChartEntry} from '../../shared/types'
 import {
@@ -70,7 +72,7 @@ function Passage({label, passage, original, accept, disabled}:Pick<Props,'disabl
   if (decision) return <p role="status">{label} · {decision}</p>
   return <article>
     <strong>{label}</strong>
-    <div className="protocol-original pre" tabIndex={0} aria-label="Original mit markierter Fundstelle">
+    <div className="protocol-original pre" ref={scrollFocus} role="region" aria-label="Original mit markierter Fundstelle">
       {original.map((line,i)=><div key={i}>{passage.lines.includes(i+1)?<mark>{line}</mark>:line}</div>)}
     </div>
     <Label>Passage prüfen und korrigieren
@@ -92,21 +94,6 @@ function Passage({label, passage, original, accept, disabled}:Pick<Props,'disabl
     </div>
     <ErrorBox message={action.error}/>
   </article>
-}
-
-function Recording({file}:{file:File}) {
-  const audio=useRef<HTMLAudioElement>(null)
-  useEffect(()=>{
-    const node=audio.current!
-    const url=URL.createObjectURL(file)
-    node.src=url
-    return ()=>{
-      node.pause()
-      node.removeAttribute('src')
-      URL.revokeObjectURL(url)
-    }
-  },[file])
-  return <audio controls preload="metadata" ref={audio} aria-label="Testdiktat anhören"/>
 }
 
 function ProtocolReview({rows,accept,disabled}:{rows:Row[]} & Pick<Props,'accept'|'disabled'>) {
@@ -139,6 +126,7 @@ export function SessionProtocol({path, ai, disabled, content, append, accept}:Pr
   const [note,setNote]=useState('')
   const [selection,select]=useState<string[]>([])
   const [audio,setAudio]=useState<File>()
+  const transcriptId=useId()
   const [dictation,setDictation]=useState('')
   const [reviewed,review]=useState(false)
   const [confirmed,confirm]=useState(false)
@@ -231,9 +219,9 @@ export function SessionProtocol({path, ai, disabled, content, append, accept}:Pr
           </Label>
           <small>Eigenes WAV-Diktat bis 10 MB. Nur synthetische Testaufnahmen an den lokalen Whisper-Dienst senden.</small>
         </> : <>
-          <Recording file={audio}/>
+          <DictationAudio file={audio} label="Testdiktat anhören" transcript={dictation} transcriptId={transcriptId}/>
           <Label>Transkript prüfen und korrigieren
-            <Textarea rows={4} maxLength={6000} disabled={locked} value={dictation} onChange={e=>{
+            <Textarea id={transcriptId} rows={4} maxLength={6000} disabled={locked} value={dictation} onChange={e=>{
               setDictation(e.target.value)
               review(false)
               confirm(false)

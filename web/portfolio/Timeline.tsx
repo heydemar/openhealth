@@ -7,13 +7,13 @@ import {Textarea} from '@/components/ui/textarea'
 import {useState} from 'react'
 import {ArrowDownToLine,CalendarDays,ClipboardList,FileText,LockKeyhole,Printer,RotateCcw} from 'lucide-react'
 import {addNote,corrections,latest,type Folder,type Note,type Verified} from '../../shared/portfolio'
-import {Check,date,download,kinds,original,person,task,type Props} from './parts'
+import {Check,date,download,kinds,original,person,useTask,type Props} from './parts'
 
 const icons={report:FileText,plan:ClipboardList,appointment:CalendarDays,correction:RotateCcw}
 function Personal({folder,copy,update}:Props&{copy:Verified}){
   const {item:d}=copy
   const [start,point]=useState(0),[quote,mark]=useState(''),[request,ask]=useState<Note>()
-  const {run,error}=task()
+  const {run,error}=useTask()
   const notes=folder.notes.filter(n=>n.doc===d.id)
   const question=request?['Persönliche Bitte um Prüfung · Laborfall',d.source,person(d),d.title+' · Fassung '+d.version,
     'Kennung '+d.id,'Textstelle „'+request.quote+'“',request.text,'Diese persönliche Angabe ändert das Original nicht.'].join('\n'):''

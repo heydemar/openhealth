@@ -8,14 +8,14 @@ import {useState} from 'react'
 import {demand,parseFile,verifyCopy} from '../../shared/portfolio-copy'
 import {envelopeSchema,readLetter,sealAnswer,type Envelope,type Letter} from '../../shared/home-network'
 import {examples,invite,sampleReply,type Office} from '../home-lab'
-import {download,original,read,task} from './parts'
+import {download,original,read,useTask} from './parts'
 
 type Incoming={wire:string,letter:Letter,attachment?:string,receipt:Envelope,answer?:Envelope}
 function Demo(){
   const [office,change]=useState<Office>('West')
   const [log,set]=useState<Partial<Record<Office,Incoming>>>({})
   const [notice,show]=useState('')
-  const {busy,run,error}=task()
+  const {busy,run,error}=useTask()
   const current=log[office]
   const code=examples[office].code
   return <div className="app screen"><header><b>OpenHealth · Testpraxis</b><span>Lokale Übung 7.0</span></header>

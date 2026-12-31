@@ -14,7 +14,7 @@ import {rideSummary,syncRides} from '../../shared/household-rides'
 import {demand,parseFile} from '../../shared/portfolio-copy'
 import {Rides} from './Rides'
 import {DevicePanel,RulePanel} from './HouseholdSettings'
-import {Check,date,read,task,type Props} from './parts'
+import {Check,date,read,useTask,type Props} from './parts'
 
 export type Save=(next:Household,message:string)=>boolean
 function saveFor({folder,update}:Props):Save {
@@ -106,7 +106,7 @@ type Edit={entry?:Entry}
 function ScheduleEditor({h,save,edit,close}:{h:Household,save:Save,edit:Edit,close:()=>void}){
   const {entry}=edit
   const [cancel,set]=useState(false)
-  const {error,run,busy}=task()
+  const {error,run,busy}=useTask()
   return <section className="sheet">
     <h2>{entry?'Eintrag ändern':'Selbst eintragen'}</h2>
     <p>Nur für die persönliche Liste. Buchung oder Absage vorher mit der Praxis klären.</p>
@@ -133,7 +133,7 @@ function ScheduleEditor({h,save,edit,close}:{h:Household,save:Save,edit:Edit,clo
 
 function Inbox({h,save}:{h:Household,save:Save}){
   const [incoming,show]=useState<AppointmentFile>()
-  const {run,error,busy}=task()
+  const {run,error,busy}=useTask()
   const old=h.appointments.find(e=>e.booking.id===incoming?.id)
   return <section className="sheet">
     <h2>Termin abgleichen</h2>

@@ -61,7 +61,17 @@ export function exitRouter(pool:Pool) {
   return router
 }
 
-type Row = Record<string,any>
+type Row = Record<string,unknown>
+
+function binary(value:unknown) {
+  if (!Buffer.isBuffer(value)) throw new Error('Binärdaten im Export fehlen oder sind ungültig.')
+  return value
+}
+
+function unpack<T = unknown>(context:string, value:unknown) {
+  return readJson<T>(context,binary(value))
+}
+
 type Table = {select:string, key?:string, transform?:(row:Row)=>Row}
 
 // Explicit projections prevent new authentication fields from entering the
@@ -76,12 +86,12 @@ const projections:Record<string,Table>={
   desk_settings:{select:'user_id,settings,revision FROM desk_settings',key:'user_id'},
   patients:{
     select:'id,gdt_number,revision,protected_data FROM patients',
-    transform:({protected_data,...r})=>({...r,details:readJson('patient/'+r.id,protected_data)}),
+    transform:({protected_data,...r})=>({...r,details:unpack('patient/'+r.id,protected_data)}),
   },
   patient_links:{
     select:'id,primary_id,related_id,created_by,created_at::text,reason,removed_at::text,removed_by,removal_reason FROM patient_links',
-    transform:r=>({...r,reason:readJson('link/'+r.id,r.reason),
-      removal_reason:r.removal_reason && readJson('unlink/'+r.id,r.removal_reason)}),
+    transform:r=>({...r,reason:unpack('link/'+r.id,r.reason),
+      removal_reason:r.removal_reason && unpack('unlink/'+r.id,r.removal_reason)}),
   },
   coverage_grants:{select:`id,user_id,patient_id,starts_at::text,ends_at::text,created_at::text,
     created_by,revoked_at::text,revoked_by FROM coverage_grants`},
@@ -90,35 +100,35 @@ const projections:Record<string,Table>={
       revoked_by,reviewed_at::text,reviewed_by,review FROM treatment_access`,
     transform:r=>{
       const context=['treatment',r.user_id,r.patient_id,r.id].join('/')
-      return {...r,reason:r.reason && readJson(context+'/reason/'+r.created_by,r.reason),
-        review:r.review && readJson(context+'/review/'+r.reviewed_by,r.review)}
+      return {...r,reason:r.reason && unpack(context+'/reason/'+r.created_by,r.reason),
+        review:r.review && unpack(context+'/review/'+r.reviewed_by,r.review)}
     },
   },
   chart_entries:{
     select:'id,patient_id,author_id,created_at::text,protected_data FROM chart_entries',
-    transform:({protected_data,...r})=>({...r,entry:readJson(['chart',r.patient_id,r.author_id,r.id].join('/'),protected_data)}),
+    transform:({protected_data,...r})=>({...r,entry:unpack(['chart',r.patient_id,r.author_id,r.id].join('/'),protected_data)}),
   },
   chart_drafts:{
     select:'author_id,patient_id,revision,updated_at::text,encrypted FROM chart_drafts',key:'author_id,patient_id',
-    transform:({encrypted,...r})=>({...r,draft:encrypted && readJson('draft/'+r.author_id+'/'+r.patient_id,encrypted)}),
+    transform:({encrypted,...r})=>({...r,draft:encrypted && unpack('draft/'+r.author_id+'/'+r.patient_id,encrypted)}),
   },
   module_installations:{select:'id,manifest,active,series_since::text FROM module_installations'},
   module_entries:{
     select:'id,module_id,patient_id,form_id,author_id,created_at::text,protected_data FROM module_entries',
-    transform:({protected_data,...r})=>({...r,values:readJson(
+    transform:({protected_data,...r})=>({...r,values:unpack(
       ['module',r.patient_id,r.author_id,r.module_id,r.form_id,r.id].join('/'),protected_data)}),
   },
   amendments:{
     select:`a.id,a.patient_id,a.chart_id,a.module_entry_id,a.author_id,a.created_at::text,a.protected_data,e.module_id
       FROM amendments a LEFT JOIN module_entries e ON e.id=a.module_entry_id`,
-    transform:({protected_data,...r})=>({...r,amendment:readJson(
+    transform:({protected_data,...r})=>({...r,amendment:unpack(
       ['amendment',r.patient_id,r.author_id,r.module_id ?? 'core',r.chart_id ?? r.module_entry_id,r.id].join('/'),protected_data)}),
   },
   appointments:{
     select:`id,revision,patient_id,user_id,day::text,starts_at::text,ends_at::text,type,room,status,series_id,
       session_id AS treatment_entry_id,video_entry_id,replaces_id,cancelled_at::text,cancelled_by,cancellation_reason,protected_data FROM appointments`,
-    transform:({protected_data,...r})=>({...r,notes:readJson('appointment/'+r.patient_id+'/'+r.id,protected_data),
-      cancellation_reason:r.cancellation_reason && readJson('cancellation/'+r.patient_id+'/'+r.id,r.cancellation_reason)}),
+    transform:({protected_data,...r})=>({...r,notes:unpack('appointment/'+r.patient_id+'/'+r.id,protected_data),
+      cancellation_reason:r.cancellation_reason && unpack('cancellation/'+r.patient_id+'/'+r.id,r.cancellation_reason)}),
   },
   calendar_absences:{select:'id,user_id,starts_on::text,ends_on::text FROM calendar_absences'},
   calendar_waitlist:{select:`id,patient_id,series_id,type,starts_on::text,ends_on::text,starts_at::text,
@@ -127,14 +137,14 @@ const projections:Record<string,Table>={
     select:`id,patient_id,author_id,created_at::text,mime,bytes,series_id,version,revision,sha256,review_state,issue,
       reviewed_by,reviewed_at::text,protected_source,substring(encrypted from 1 for 284) AS header FROM chart_documents`,
     transform:({protected_source,header,...r})=>({...r,
-      filename:open('filename/'+r.patient_id+'/'+r.id,header).toString().replace(/\0+$/,''),
-      source:openSource(['source',r.patient_id,r.id,r.review_state,r.revision].join('/'),protected_source),
+      filename:open('filename/'+r.patient_id+'/'+r.id,binary(header)).toString().replace(/\0+$/,''),
+      source:openSource(['source',r.patient_id,r.id,r.review_state,r.revision].join('/'),binary(protected_source)),
       path:(r.review_state==='released'?'originals/':'quarantine/')+r.id+'.bin'}),
   },
   document_decisions:{
     select:`id,document_id,revision,version,series_id,patient_id,next_patient_id,action,author_id,created_at::text,
       protected_data FROM document_decisions`,
-    transform:({protected_data,...r})=>({...r,decision:readJson('document-decision/'+r.document_id+'/'+r.id,protected_data)}),
+    transform:({protected_data,...r})=>({...r,decision:unpack('document-decision/'+r.document_id+'/'+r.id,protected_data)}),
   },
   audit_log:{select:'id,created_at::text,user_id,action,entity_id,patient_id,chain_position,seal FROM audit_log',key:'chain_position'},
   audit_head:{select:'singleton,position,digest FROM audit_head',key:'singleton'},
@@ -143,15 +153,15 @@ const projections:Record<string,Table>={
   task_handovers:{select:'id,task_id,previous_owner,next_owner,actor_id,created_at::text,revision FROM task_handovers'},
   import_records:{
     select:'id,run_id,row_number,actor_id,created_at::text,kind,target_id,patient_id,protected_data FROM import_records',
-    transform:({protected_data,...r})=>({...r,origin:readJson('import/'+r.id,protected_data)}),
+    transform:({protected_data,...r})=>({...r,origin:unpack('import/'+r.id,protected_data)}),
   },
   rehearsal_runs:{
     select:'id,owner_id,created_at::text,updated_at::text,revision,protected_data FROM rehearsal_runs',
-    transform:({protected_data,...r})=>({...r,protocol:readJson('rehearsal/'+r.id,protected_data)}),
+    transform:({protected_data,...r})=>({...r,protocol:unpack('rehearsal/'+r.id,protected_data)}),
   },
   pilot_runs:{
     select:'id,owner_id,rehearsal_id,phase,created_at::text,updated_at::text,revision,protected_data FROM pilot_runs',
-    transform:({protected_data,...r})=>({...r,protocol:readJson('pilot/'+r.id,protected_data)}),
+    transform:({protected_data,...r})=>({...r,protocol:unpack('pilot/'+r.id,protected_data)}),
   },
   workflow_versions:{
     select:`id,original_rule,revision,event,active,delay,assignee,only_actor,notify,action,created_at::text,actor_id
@@ -159,13 +169,13 @@ const projections:Record<string,Table>={
   },
   module_drafts:{
     select:'id,author_id,patient_id,module_id,parent_id,form_id,revision,updated_at::text,encrypted FROM module_drafts',
-    transform:({encrypted,...r})=>({...r,draft:encrypted && readJson(
+    transform:({encrypted,...r})=>({...r,draft:encrypted && unpack(
       ['module-draft',r.author_id,r.patient_id,r.module_id,r.parent_id,r.form_id,r.revision].join('/'),encrypted)}),
   },
   extension_records:{
     select:'id,feature,patient_id,created_at::text,revision,encrypted FROM extension_records',
     transform:({encrypted,...r})=>{
-      const data=readJson<Row>('extension/'+r.id,encrypted)
+      const data=unpack<Row>('extension/'+r.id,encrypted)
       // An exit archive carries correspondence, never a reusable invitation secret.
       if(r.feature==='proxy' && data.kind==='network') delete data.code
       return {...r,data}
@@ -173,7 +183,8 @@ const projections:Record<string,Table>={
   },
 }
 
-type Send = (message:Row)=>Promise<void>
+type ExportMessage = Row & {table?:string, row?:Row & {data?:Row}}
+type Send = (message:ExportMessage)=>Promise<void>
 
 async function rows(db:PoolClient,sql:string,batch:number,send:(row:Row)=>Promise<void>) {
   await db.query('DECLARE exit_rows NO SCROLL CURSOR FOR SELECT '+sql)
@@ -218,7 +229,7 @@ export async function exportData(pool:Pool,owner:string,send:Send) {
     }
     await send({originals:info.counts.documents})
     await rows(db,'id,patient_id,sha256,bytes,review_state,encrypted FROM chart_documents ORDER BY id',1,async row=>{
-      const data=open('document/'+row.patient_id+'/'+row.id,row.encrypted.subarray(284))
+      const data=open('document/'+row.patient_id+'/'+row.id,binary(row.encrypted).subarray(284))
       if (data.length!==row.bytes || createHash('sha256').update(data).digest('hex')!==row.sha256) {
         throw new Error('Dokumentprüfung fehlgeschlagen.')
       }

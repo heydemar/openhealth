@@ -43,7 +43,7 @@ export async function read(file:File,max=160000){
   demand(file.size>0 && file.size<=max,'Dateigröße prüfen.')
   return new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
 }
-export function task() {
+export function useTask() {
   const [busy,wait]=useState(false),[error,warn]=useState('')
   function run(fn:()=>unknown) {
     warn(''); wait(true)
@@ -56,7 +56,7 @@ export function Check({children}:{children:ReactNode}) {
 }
 export function Import({folder,update,close}:{close:(id?:string)=>void}&Props) {
   const [c,show]=useState<Verified>()
-  const {run,busy,error}=task()
+  const {run,busy,error}=useTask()
   const pin=folder.copies.find(p=>p.item.source===c?.item.source)?.fingerprint
   return <section className="sheet narrow">
     <h2><FilePlus2/> Kopie aufnehmen</h2>

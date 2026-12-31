@@ -1,3 +1,4 @@
+import { scrollFocus } from '@/components/scroll-focus'
 import { useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -66,7 +67,7 @@ function Navigation() {
     const bounds = nav.getBoundingClientRect()
     if (box.top < bounds.top || box.bottom > bounds.bottom) nav.scrollTop += box.top - bounds.top - nav.clientHeight / 2
   }, [active, open])
-  return <div className="ds-sidebar" onKeyDown={event => {
+  return <div role="presentation" className="ds-sidebar" onKeyDown={event => {
     if (event.key === 'Escape' && open) {
       setOpen(false)
       document.getElementById('menu')?.focus()
@@ -77,17 +78,17 @@ function Navigation() {
       <Button variant="ghost" id="menu" aria-label="Navigation" aria-expanded={open} aria-controls="sections"
         onPress={() => setOpen(!open)}>{open ? <X/> : <Menu/>}</Button>
     </div>
-    <nav id="sections" aria-label="Design system" data-open={open} onClick={() => setOpen(false)}>
+    <nav id="sections" aria-label="Design system" data-open={open}>
       {Object.entries(groups).map(([group, entries]) => <div key={group}>
         <h2>{group}</h2>
         {Object.entries(entries).map(([name, Icon]) =>
-          <a key={name} href={'#' + name.toLowerCase()} aria-current={active === name.toLowerCase() ? 'location' : undefined}>
+          <a onClick={() => setOpen(false)} key={name} href={'#' + name.toLowerCase()} aria-current={active === name.toLowerCase() ? 'location' : undefined}>
             <Icon aria-hidden/>{name}
           </a>)}
       </div>)}
       <div className="ds-links">
-        <a href={docs}><BookOpen aria-hidden/>Documentation<ArrowUpRight aria-hidden/></a>
-        <a href={source}><Github aria-hidden/>GitHub<ArrowUpRight aria-hidden/></a>
+        <a onClick={() => setOpen(false)} href={docs}><BookOpen aria-hidden/>Documentation<ArrowUpRight aria-hidden/></a>
+        <a onClick={() => setOpen(false)} href={source}><Github aria-hidden/>GitHub<ArrowUpRight aria-hidden/></a>
       </div>
     </nav>
   </div>
@@ -126,7 +127,7 @@ function Example({ name, description, code, children }: {
           {result === 'Copied' ? <Check size={15}/> : <Copy size={15}/>}<span role="status">{result || 'Copy'}</span>
         </Button>
       </div>
-      <pre id={id + '-code'} hidden={!expanded} tabIndex={0}><code>{code}</code></pre>
+      <pre id={id + '-code'} hidden={!expanded} ref={scrollFocus} role="region" aria-label={name + ' code'}><code>{code}</code></pre>
     </div>
   </section>
 }

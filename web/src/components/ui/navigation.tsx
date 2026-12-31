@@ -23,8 +23,10 @@ function moveFocus(event: KeyboardEvent<HTMLElement>) {
   buttons[dest].focus()
 }
 
-export function Navigation({ keyboard, className, ...props }: ComponentProps<'nav'> & { keyboard?: boolean }) {
-  return <nav data-slot="navigation" onKeyDown={keyboard ? moveFocus : undefined} className={cn('tw:grid tw:gap-[4px]', className)} {...props}/>
+export function Navigation({ keyboard, className, children, ...props }: ComponentProps<'nav'> & { keyboard?: boolean }) {
+  return <nav data-slot="navigation" className={cn('tw:grid tw:gap-[4px]', className)} {...props}>
+    {keyboard ? <div role="presentation" style={{display:'contents'}} onKeyDown={moveFocus}>{children}</div> : children}
+  </nav>
 }
 
 export function Pagination({ className, ...props }: ComponentProps<'nav'>) {

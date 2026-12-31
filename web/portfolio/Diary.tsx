@@ -9,7 +9,7 @@ import {ArrowUpRight,Bell,CalendarDays,Check,ChevronLeft,ChevronRight,Footprints
   Minus,NotebookPen,Pause,Search} from 'lucide-react'
 import {diaryWeek,dueReminder,localDay,shiftDay,statusGroups,updateEntry,weekOf,
   type DiaryEntry,type DiaryState} from '../../shared/home-diary'
-import {date,task,type Props} from './parts'
+import {date,useTask,type Props} from './parts'
 import {Measurements} from './Measurements'
 import {Intelligence} from './Intelligence'
 
@@ -115,7 +115,7 @@ function DayEditor({day,folder,update,select}:DayProps) {
   const linked=folder.copies.find(c=>c.item.id===plan)?.item
   const [note,write]=useState(entry?.note??'')
   const [removing,confirm]=useState(false)
-  const {run,busy,error}=task()
+  const {run,busy,error}=useTask()
   return <Form className="sheet" onSubmit={e=>{
     e.preventDefault()
     run(()=>{

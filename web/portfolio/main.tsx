@@ -14,14 +14,14 @@ import {Conversation} from './Conversation'
 import {HouseholdPanel,PersonalAlert} from './Household'
 import {Timeline} from './Timeline'
 import {Receipts,Transfer} from './Delivery'
-import {Check,Import,date,download,read,task,lockAfterInactivity} from './parts'
+import {Check,Import,date,download,read,useTask,lockAfterInactivity} from './parts'
 import type {Props} from './parts'
 
 type Session={folder:Folder,lock:Lock,dirty:boolean}
 type Enter=(s:Session,code?:string)=>void
 function Entrance({unlock,buffer,renew}:{unlock:Enter,buffer:string,renew?:Folder}) {
   const [mode,set]=useState<'new'|'open'|'recover'>(renew?'new':'open')
-  const {run,error,busy}=task()
+  const {run,error,busy}=useTask()
   return <section className="sheet narrow">
     <span className="pill"><LockKeyhole/> Nur auf diesem Gerät</span>
     <h1>{renew?'Zugang erneuern':buffer?'Mappe gesperrt':'Meine Unterlagen'}</h1>
@@ -99,7 +99,7 @@ function Workspace({folder,update,renew}:{renew:()=>void}&Props) {
 function App(){
   const [large,zoom]=useState(false),[session,set]=useState<Session>(),[message,notify]=useState('')
   const [code,recovery]=useState(''),[renew,reset]=useState(false),[buffer,store]=useState('')
-  const {run,busy,error}=task()
+  const {run,busy,error}=useTask()
   const ref=useRef(session)
   const unsaved=useRef(false)
   ref.current=session

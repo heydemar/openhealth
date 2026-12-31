@@ -10,14 +10,14 @@ import {advance,attach,feedback,pauseScreen,press,type DisplayState} from '../..
 import {bridgePlanSchema,type BridgePlan} from '../../shared/household-bridge'
 import {parseFile,demand} from '../../shared/portfolio-copy'
 import {exampleDay,instant,timeLabel,wall} from '../../shared/household-rules'
-import {download,read,task,Check as Confirm} from './parts'
+import {download,read,useTask,Check as Confirm} from './parts'
 
 const sample=(time:string)=>Date.parse(instant({day:exampleDay,time}))
 type Row=DisplayState|undefined
 function Slot({index,rows,now,set}:{index:number,rows:Row[],now:number,set:(value:Row)=>void}){
   const [preview,show]=useState<BridgePlan>()
   const [forget,ask]=useState(false)
-  const {run,error,busy}=task()
+  const {run,error,busy}=useTask()
   const row=rows[index]
   const key=index?'B':'A'
   return <section className="sheet" aria-label={'Kanal '+key}>

@@ -27,10 +27,10 @@ function Review({label,result,accept,disabled}:Result & Pick<Props,'accept'|'dis
   const start=original.indexOf(quote)
   return <article>
     <strong>{label}</strong>
-    <p className="pre" tabIndex={0}>{text}</p>
+    <p className="pre">{text}</p>
     <Disclosure>
       <DisclosureTrigger>Fundstelle öffnen</DisclosureTrigger>
-      <p className="pre" tabIndex={0}>{original.slice(0,start)}<mark>{quote}</mark>{original.slice(start+quote.length)}</p>
+      <p className="pre">{original.slice(0,start)}<mark>{quote}</mark>{original.slice(start+quote.length)}</p>
       {!accepted && <Label className="report-option"><NativeCheckbox checked={checked} disabled={disabled || action.busy}
         onChange={event=>check(event.target.checked)}/>Passage am Original geprüft</Label>}
     </Disclosure>

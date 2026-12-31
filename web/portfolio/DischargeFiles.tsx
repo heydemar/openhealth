@@ -12,7 +12,7 @@ import {act,already,delivered,describeCommand,evolve,eventLabel,incoming,overvie
 import {describe,names,readMessage,receipt,type Wire} from '../../shared/discharge-exchange'
 import {sealDesk} from '../../shared/discharge-storage'
 import {sealOverview} from '../../shared/discharge-personal'
-import {Check,download,read,task} from './parts'
+import {Check,download,read,useTask} from './parts'
 import {Report,local} from './DischargeBoards'
 
 const sendFile=(m:Wire)=>download((m.body.kind==='receipt'?'Beleg-':'Uebergabe-')+m.id+'.json',JSON.stringify(m,null,2))
@@ -45,7 +45,7 @@ export function Review({s,command,close,submit,connected}:ReviewProps){
   const [preview]=useState(()=>{
     try{return {after:evolve(s,act(command))}}catch(e){return {error:e instanceof Error?e.message:'Eingabe prüfen.'}}
   })
-  const {error,run,busy}=task()
+  const {error,run,busy}=useTask()
   const next=preview.after
   const files=next?.outbound.slice(s.outbound.length)??[]
   return <Sheet title="Schritt prüfen" close={close}>
@@ -65,7 +65,7 @@ export function Review({s,command,close,submit,connected}:ReviewProps){
 }
 
 export function Save({s,personal,close}:{s:Desk,personal:boolean,close:()=>void}){
-  const {busy,run,error}=task()
+  const {busy,run,error}=useTask()
   const view=personal?overview(s):undefined
   return <Sheet title={personal?'Für Lea ausgeben':'Bestand sichern'} close={close}>
     {view?<><p>Nur für die Testperson · Stand {view.revision}. Ausgabe nach dem letzten Abgleich mit den anderen Stellen prüfen.</p>
@@ -94,7 +94,7 @@ export function Save({s,personal,close}:{s:Desk,personal:boolean,close:()=>void}
 }
 
 function InboxFile({s,submit}:{s:Desk,submit:(v:Desk)=>void}){
-  const {error,run,busy}=task()
+  const {error,run,busy}=useTask()
   const [m,show]=useState<Wire>()
   const [notice,set]=useState('')
   return <section className="sheet">
@@ -137,7 +137,7 @@ function InboxFile({s,submit}:{s:Desk,submit:(v:Desk)=>void}){
 type PostProps={s:Desk,submit:(s:Desk)=>void,fallback?:(m:Wire)=>void}
 export function Post({s,submit,fallback}:PostProps){
   const [chosen,pick]=useState<Wire>()
-  const {run,error}=task()
+  const {run,error}=useTask()
   return <div className="oh-grid">
     <div className="sheet"><h2><Mail/> {names[s.role]} · Postfach</h2>
       <small>Fallkennung auf diesem Gerät</small><code>{s.caseId}</code>

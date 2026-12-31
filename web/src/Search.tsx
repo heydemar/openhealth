@@ -22,6 +22,8 @@ export function RecordSearch({documents,open}:{documents:boolean,open:(hit:Searc
   const [query,type]=useState('')
   const [area,select]=useState<SearchArea>(documents?'all':'chart')
   const [result,show]=useState<SearchResult>()
+  const searchInput=useRef<HTMLInputElement>(null)
+  useEffect(()=>{searchInput.current?.focus()},[])
   const operation=useAction()
   const controller=useRef<AbortController>(undefined)
   const term=query.trim()
@@ -38,7 +40,7 @@ export function RecordSearch({documents,open}:{documents:boolean,open:(hit:Searc
       <small>Ihre zugänglichen Akten · Originaleinträge, Nachträge und Berichtigungen{documents?' sowie freigegebene Dokumente':''}</small>
     </div></SectionHeader>
     <Form onSubmit={operation.submit(async()=>{show(undefined);await search()})}>
-      <SearchInput autoFocus aria-label="Suchbegriff" autoComplete="off"
+      <SearchInput ref={searchInput} aria-label="Suchbegriff" autoComplete="off"
         spellCheck={false} minLength={3} maxLength={120} required value={query} disabled={operation.busy}
         placeholder="Text oder Wortgruppe suchen …" onChange={e=>{type(e.target.value);clear()}}/>
       {documents && <NativeSelect aria-label="Quellen" value={area} disabled={operation.busy}

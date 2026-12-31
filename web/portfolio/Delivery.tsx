@@ -9,7 +9,7 @@ import {flushSync} from 'react-dom'
 import {CheckCircle2,Clock3,Download,Printer,ShieldCheck} from 'lucide-react'
 import type {Delivery,Receipt} from '../../shared/portfolio-format'
 import {corrections,latest,loadReceipt,parseFile,prepareDelivery,prior,register,type Sent} from '../../shared/portfolio'
-import {Check,date,download,original,read,task,type Props} from './parts'
+import {Check,date,download,original,read,useTask,type Props} from './parts'
 
 const method=(c:Delivery['channel'])=>c==='paper'?'Papier':'Datei'
 type Draft=ReturnType<typeof prepareDelivery>
@@ -50,7 +50,7 @@ function readable({delivery:d,copies}:Draft) {
 export function Transfer({folder,update}:Props) {
   const [name,rename]=useState(''),[channel,via]=useState<Delivery['channel']>('file')
   const [ids,pick]=useState<string[]>([]),[preview,review]=useState<Draft>(),[done,finish]=useState<Draft>()
-  const {run,error}=task()
+  const {run,error}=useTask()
   function reset(){review(undefined);finish(undefined)}
   const candidates=folder.copies.filter(c=>!c.item.corrects || (prior(folder,name,c.item.corrects)&&!ids.includes(c.item.corrects)))
   if(done)return <section className="sheet">
@@ -111,7 +111,7 @@ function receiptLabel(r:Receipt){
 }
 export function Receipts({folder,update}:Props) {
   const [candidate,show]=useState<{next:typeof folder,sent:Sent}>()
-  const {run,busy,error}=task()
+  const {run,busy,error}=useTask()
   const file=async (file:File)=>{
     const data=parseFile(await read(file))
     const next=loadReceipt(folder,data)

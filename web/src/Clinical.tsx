@@ -12,7 +12,8 @@ import { ReportAssistant } from './ReportAssistant'
 import type { ProtocolAcceptance } from '../../shared/session-protocol'
 import type { ReportPassage } from '../../shared/ai-report'
 import { berlinTime, fromBerlin } from '../../shared/records'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { DictationAudio } from '@/components/dictation-audio'
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
 import { CircleCheck, ClipboardList, FileVolume2, LockKeyhole, Plus, Sparkles } from 'lucide-react'
 import type { ChartEntry, Patient, User } from '../../shared/types'
 import type { Draft, Practice } from '../../shared/practice'
@@ -89,18 +90,7 @@ function NoteEditor({patient,me,path,practice,initial,close}: EditorProps & {ini
   const timer = useRef<number>(undefined)
   const action = useAction()
   const [proposal,suggest] = useState<{source:string,text:string,audio?:File}>()
-  const playback=useRef<HTMLAudioElement>(null)
-  useEffect(()=>{
-    const audio=playback.current
-    if(stale || !audio || !proposal?.audio) return
-    const url=URL.createObjectURL(proposal.audio)
-    audio.src=url
-    return ()=>{
-      audio.pause()
-      audio.removeAttribute('src')
-      URL.revokeObjectURL(url)
-    }
-  },[proposal,stale])
+  const proposalId=useId()
   const assistant = useAction()
   const [report,setReport]=useState(false)
   const [protocol,setProtocol]=useState(false)
@@ -209,10 +199,10 @@ function NoteEditor({patient,me,path,practice,initial,close}: EditorProps & {ini
         {proposal && <>
           <div className="proposal-review">
             <section><h3>{proposal.audio?'Diktat anhören':'Original'}</h3>
-              {proposal.audio?<audio controls preload="metadata" ref={playback} aria-label="Originaldiktat"/>:
-                <p className="pre" tabIndex={0}>{proposal.source}</p>}
+              {proposal.audio?<DictationAudio file={proposal.audio} label="Originaldiktat" transcript={proposal.text} transcriptId={proposalId}/>:
+                <p className="pre">{proposal.source}</p>}
             </section>
-            <section><h3>Vorschlag prüfen</h3><p className="pre" tabIndex={0}>{proposal.text}</p></section>
+            <section><h3>Vorschlag prüfen</h3><p className="pre" id={proposalId}>{proposal.text}</p></section>
           </div>
           {content!==proposal.source && <p role="status">Der Entwurf wurde inzwischen geändert. Vor dem Ersetzen einen neuen Vorschlag anfordern.</p>}
           <div className="record-buttons">

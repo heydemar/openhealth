@@ -179,7 +179,9 @@ function Stream({media,local=false}:{media:MediaStream,local?:boolean}) {
     node.srcObject=media
     return ()=>{node.srcObject=null}
   },[media])
-  return <video ref={ref} aria-label={local?'Eigene Vorschau':'Gegenüber'} autoPlay playsInline muted={local}/>
+  if(local) return <video ref={ref} aria-label="Eigene Vorschau" autoPlay playsInline muted/>
+  // eslint-disable-next-line jsx-a11y/media-has-caption -- Live WebRTC has no caption source. Never send call audio for transcription.
+  return <video ref={ref} aria-label="Gegenüber" aria-description="Livebild und Ton ohne automatische Untertitel" autoPlay playsInline/>
 }
 
 function Controls({camera,remote}:{camera:MediaStream,remote?:MediaStream}) {

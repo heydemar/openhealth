@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { scrollFocus } from '@/components/scroll-focus'
 import { Button, LinkButton } from '@/components/ui/button'
 import { Card, SectionHeader } from '@/components/ui/card'
 import { Disclosure, DisclosureTrigger } from '@/components/ui/disclosure'
@@ -100,7 +101,7 @@ export function PortfolioIssuer({patient}:{patient:Patient}) {
           <small>{item.eventDate?'Datum '+padDate(item.eventDate):'Bezugsdatum offen'} · Erfasst am {stamp(item.createdAt)} Uhr</small>
         </div>
         {item.reason && <strong>{item.reason}</strong>}
-        <div className="issuer-text" tabIndex={0}>{item.body}</div>
+        <div className="issuer-text" ref={scrollFocus} role="region" aria-label="Inhalt der Kopie">{item.body}</div>
         {item.corrects && <div>Ergänzt den Originalbericht <code>{item.corrects}</code>.</div>}
         {item.kind==='report' && view.corrections>0 && <strong>Dieser Bericht hat {view.corrections} {view.corrections===1?'Berichtigung':'Berichtigungen'}. Jede Berichtigung gesondert prüfen und mitgeben.</strong>}
         <Disclosure><DisclosureTrigger>Kennungen und Signaturschlüssel</DisclosureTrigger>

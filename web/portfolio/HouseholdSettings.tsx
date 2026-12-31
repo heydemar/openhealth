@@ -9,7 +9,7 @@ import {demand,parseFile} from '../../shared/portfolio-copy'
 import {bridgeFeedbackSchema,type BridgeFeedback,type BridgePlan} from '../../shared/household-bridge'
 import {alertTime,applyFeedback,bind,issuePlan,planFor,portableRule,setRule,suppression,unpair,type Household} from '../../shared/household'
 import {outputs,readRule,rehearseRule,requested,timeLabel,wall,type Output,type Rule} from '../../shared/household-rules'
-import {Check,download,read,task} from './parts'
+import {Check,download,read,useTask} from './parts'
 import type {Save} from './Household'
 type Settings={h:Household,save:Save}
 
@@ -42,7 +42,7 @@ export function RulePanel({h,save}:Settings) {
   const [draft,set]=useState(h.rule)
   const [preview,review]=useState<Rule>()
   const [imported,flag]=useState(false)
-  const {run,error,busy}=task()
+  const {run,error,busy}=useTask()
   function change(values:Partial<Rule>){set({...draft,...values});review(undefined)}
   return <div className="pair">
     <section className="sheet">
@@ -94,7 +94,7 @@ export function RulePanel({h,save}:Settings) {
 }
 
 function Feedback({h,save}:Settings){
-  const {run,error,busy}=task()
+  const {run,error,busy}=useTask()
   const [preview,show]=useState<BridgeFeedback>()
   return <div className="personal">
     <h3>Persönliche Taste</h3>
@@ -119,7 +119,7 @@ function Feedback({h,save}:Settings){
 }
 
 export function DevicePanel({h,save}:Settings){
-  const {run,error,busy}=task()
+  const {run,error,busy}=useTask()
   const [selected,pick]=useState<string[]>([])
   const [preview,show]=useState<BridgePlan>()
   function reset(){show(undefined);pick([])}

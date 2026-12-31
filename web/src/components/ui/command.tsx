@@ -8,8 +8,8 @@ export function CommandList({ className, ...props }: ComponentProps<'div'>) {
 }
 
 // The input owns keyboard focus via aria-activedescendant. Pointer presses must not blur it.
-export function CommandItem({ className, ...props }: ComponentProps<'button'>) {
-  return <button data-slot="command-item" type="button" role="option" tabIndex={-1}
+export function CommandItem({ className, 'aria-selected': selected = false, ...props }: ComponentProps<'button'>) {
+  return <button data-slot="command-item" type="button" role="option" aria-selected={selected} tabIndex={-1}
     onMouseDown={event => event.preventDefault()} className={cn('tw:text-left', className)} {...props}/>
 }
 

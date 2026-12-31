@@ -8,13 +8,13 @@ import {createRoot} from 'react-dom/client'
 import {CarFront,CheckCircle2,Download,Type} from 'lucide-react'
 import {orderedIntervals,receiveInvitation,sendReply,type Reply} from '../../shared/household-rides'
 import {demand,parseFile} from '../../shared/portfolio-copy'
-import {Check,download,read,task,lockAfterInactivity} from './parts'
+import {Check,download,read,useTask,lockAfterInactivity} from './parts'
 import {blankWindow,RideContent,WindowEditor,Windows} from './RideFields'
 
 type Opened=Awaited<ReturnType<typeof receiveInvitation>>
 
 function Invitation({open}:{open:(item:Opened)=>void}) {
-  const {busy,run,error}=task()
+  const {busy,run,error}=useTask()
   return <section className="sheet narrow">
     <span className="pill">Auf diesem Gerät</span>
     <h1>Begleitung</h1>
@@ -39,7 +39,7 @@ function Respond({access,close}:{access:Opened,close:()=>void}) {
   const {request}=access
   const [reply,review]=useState<Reply>()
   const [slots,change]=useState([blankWindow()])
-  const {run,busy,error}=task()
+  const {run,busy,error}=useTask()
   const [saved,done]=useState(false)
   const open=useRef(true)
   useEffect(()=>{
