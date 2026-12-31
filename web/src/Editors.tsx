@@ -21,7 +21,7 @@ import { appointmentTypes, type Appointment, type Patient, type PatientSummary, 
 import { calendarDate, clock, minutes, plusDays } from '../../shared/dates'
 import { maxBookings, maxInterval, repeatDates } from '../../shared/calendar'
 import './booking.css'
-import { Actions, api, ApiError, Avatar, Loading, canTreat, fullName, Modal, formatTimestamp, padDate, statusLabels, useAction } from './common'
+import { Actions, api, ApiError, Avatar, Loading, canTreat, ErrorBox, fullName, Modal, formatTimestamp, padDate, statusLabels, useAction } from './common'
 import type { AppointmentDraft } from './Calendar'
 
 type Close = {close: () => void}
