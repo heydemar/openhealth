@@ -1,12 +1,17 @@
 /** ISO dates without a time zone. Calendar arithmetic is independent of DST. */
 export function calendarDate(date = new Date()): string {
   return new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit',
+    timeZone: 'Europe/Berlin',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
   }).format(date)
 }
 export function localTime(date = new Date()): string {
   return new Intl.DateTimeFormat('de-DE', {
-    timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit',
+    timeZone: 'Europe/Berlin',
+    hour: '2-digit',
+    minute: '2-digit',
   }).format(date)
 }
 export const asDate = (day: string) => new Date(day + 'T00:00:00Z')
