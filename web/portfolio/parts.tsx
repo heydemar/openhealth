@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import {saveFile} from '@/local-file'
 import {Button} from '@/components/ui/button'
 import {Form,Label} from '@/components/ui/field'
 import {Input,FileInput,NativeCheckbox} from '@/components/ui/input'
@@ -32,12 +33,7 @@ export function original(c:Verified){
     'SHA-256 des Praxisschlüssels '+c.fingerprint].filter(Boolean).join('\n')
 }
 export function download(name:string,value:string,mime='application/json') {
-  const url=URL.createObjectURL(new Blob([value],{type:mime+';charset=utf-8'}))
-  const link=document.createElement('a')
-  link.download=name
-  link.href=url
-  link.click()
-  setTimeout(()=>URL.revokeObjectURL(url),20000)
+  saveFile(new Blob([value],{type:mime+';charset=utf-8'}),name)
 }
 export async function read(file:File,max=160000){
   demand(file.size>0 && file.size<=max,'Dateigröße prüfen.')

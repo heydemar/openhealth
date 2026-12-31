@@ -8,7 +8,7 @@ import {useState} from 'react'
 import {ArrowDownLeft,ArrowUpRight,Download} from 'lucide-react'
 import type {Patient} from '../../shared/types'
 import {handoverKinds,type Delivery,type DeliveryPreview,type DeliveryResult,type Mailbox} from '../../shared/handover'
-import {api,ErrorBox,fullName,Loading,Modal,padDate,useAction,useQuery} from './common'
+import {api,ErrorBox,fullName,Loading,Modal,padDate,saveFile,useAction,useQuery} from './common'
 import './handover.css'
 
 function Message({packet:p}:{packet:Delivery}) {
@@ -22,12 +22,7 @@ function Message({packet:p}:{packet:Delivery}) {
 }
 
 function download(result:DeliveryResult) {
-  const blob=new Blob([JSON.stringify(result.file)],{type:'application/json'})
-  const link=document.createElement('a')
-  link.download='uebergabe-'+result.id+'.json'
-  link.href=URL.createObjectURL(blob)
-  link.click()
-  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  saveFile(new Blob([JSON.stringify(result.file)],{type:'application/json'}),'uebergabe-'+result.id+'.json')
 }
 
 export function ReportHandover({patient}:{patient:Patient}) {

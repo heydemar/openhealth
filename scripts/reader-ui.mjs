@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Explicit allowlist for rebuilding offline readers from the distributed sources.
 export const readerUiSources = [
-  'scripts/reader-ui.mjs','web/src/lib/utils.ts',
+  'scripts/reader-ui.mjs','web/src/lib/utils.ts','web/src/local-file.ts',
   ...['button','card','disclosure','field','input','navigation'].map(name=>'web/src/components/ui/'+name+'.tsx'),
 ]
 

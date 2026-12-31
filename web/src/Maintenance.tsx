@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea'
 import {useState} from 'react'
 import {Download,RefreshCw,ShieldCheck} from 'lucide-react'
 import {audience,fields,groups,hostReport,steps,type Maintenance as State,type Diagnostic,type Recipient} from '../../shared/maintenance'
-import {api,ErrorBox,formatTimestamp,Loading,useAction,useQuery} from './common'
+import {api,ErrorBox,formatTimestamp,Loading,saveFile,useAction,useQuery} from './common'
 import './operations.css'
 
 type Preview={packet:Diagnostic,token:string,until:number}
@@ -113,10 +113,7 @@ function Board({initial,reload}:{initial:State,reload:()=>void}) {
       {preview && <Form key={preview.token} onSubmit={action.submit(async()=>{
         const {token,until}=preview
         const packet=await api<Diagnostic>('/maintenance/export','POST',{revision,recipient,token,until,confirmed:true})
-        const link=document.createElement('a')
-        link.href=URL.createObjectURL(new Blob([JSON.stringify(packet,null,2)],{type:'application/json'}))
-        link.download='OpenHealth-Diagnose.json';link.click()
-        setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+        saveFile(new Blob([JSON.stringify(packet,null,2)],{type:'application/json'}),'OpenHealth-Diagnose.json')
         review(undefined);show('Download vorbereitet. Es wurde nichts versendet.')
       })}>
         <pre>{JSON.stringify(preview.packet,null,2)}</pre>
