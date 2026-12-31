@@ -1,3 +1,8 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useForm } from 'react-hook-form'
+import { FormField } from '@/components/form-field'
+import { useFormDialog } from '@/components/use-form-dialog'
+import { patientInput } from '../../shared/patient-input'
 import { Button } from '@/components/ui/button'
 import { Form, FormActions, Label } from '@/components/ui/field'
 import { PatientPicker } from './PatientPicker'
@@ -8,7 +13,7 @@ import {featureEnabled} from '../../shared/features'
 import { DuplicateNotice, useIdentityCheck } from './Identity'
 import { useLookup } from './directory'
 import { RevisionConflict, type Conflict } from './RevisionConflict'
-import { useState, type KeyboardEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { ArrowUpRight, Trash2, X } from 'lucide-react'
 import type { Practice } from '../../shared/practice'
 import { can } from '../../shared/access'
@@ -21,44 +26,76 @@ import type { AppointmentDraft } from './Calendar'
 
 type Close = {close: () => void}
 
+function patientFields(patient?: Patient) {
+  const {firstName='',lastName='',birthDate='',phone='',email='',address='',insurance=''} = patient ?? {}
+  return {firstName,lastName,birthDate,phone,email,address,insurance}
+}
+
 export function PatientEditor({patient:initial, close, saved,open}: Close & {patient?: Patient, open?:(id:string)=>void, saved: (patient: Patient) => void}) {
   const action = useAction()
   const identity=useIdentityCheck()
-  const [patient,setPatient] = useState(initial)
   const [base,setBase] = useState(initial)
   const [conflict,compare] = useState<Conflict<Patient>>()
+  const form=useRef<HTMLFormElement>(null)
+  const {register,handleSubmit,reset,setError,formState:{errors,isDirty,submitCount}} = useForm({
+    defaultValues:patientFields(initial), resolver:zodResolver(patientInput), shouldFocusError:false,
+  })
+  // Focus once after validation has rendered. A delayed second focus would
+  // move input back to the first field after a quick Tab to the next one.
+  useLayoutEffect(()=>{
+    if(submitCount)form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+  },[submitCount])
+  const {cancel,edited,warning}=useFormDialog(action,isDirty,close)
   if (conflict && base) return <RevisionConflict versions={conflict} base={base} finish={(value,accept)=>{
-    if (accept) setBase(conflict.current)
-    setPatient(value)
+    if (accept) {
+      // Compare the merged draft against the latest saved data, including on cancel.
+      setBase(conflict.current)
+      reset(patientFields(conflict.current))
+      reset(patientFields(value),{keepDefaultValues:true})
+    }
     compare(undefined)
   }}/>
-  const cancel=()=>{if(!action.busy)close()}
-  return <Modal title={patient ? 'Stammdaten bearbeiten' : 'Neuer Patient'} onClose={cancel}>
-    <Form layout="grid" inert={action.busy} onInput={e=>{if ((e.target as HTMLInputElement).name) identity.reset()}} onSubmit={action.submit(async fields => {
-      const url = '/patients' + (patient ? '/' + patient.id : '')
-      const values = Object.fromEntries(fields)
-      const input = {...values,duplicateToken:identity.review?.token}
-      try {
-        if (!patient) return saved(await api<Patient>(url,'POST',input))
-        saved(await api<Patient>(url,'PATCH',{...input,revision:patient.revision}))
-      } catch (e) {
-        if (identity.check(e)) return
-        if (!patient || !(e instanceof ApiError && e.status===409 && e.current)) throw e
-        identity.reset()
-        compare({current:e.current as Patient,mine:{...patient,...values} as Patient})
+  const submit=handleSubmit(values=>action.run(async()=>{
+    edited()
+    const input = {...values,duplicateToken:identity.review?.token}
+    try {
+      if (!base) return saved(await api<Patient>('/patients','POST',input))
+      saved(await api<Patient>('/patients/'+base.id,'PATCH',{...input,revision:base.revision}))
+    } catch (e) {
+      if (identity.check(e)) return
+      if (!(e instanceof ApiError)) throw e
+      if (e.fieldErrors) {
+        let shown = false
+        for (const field of Object.keys(patientInput.shape) as (keyof typeof patientInput.shape)[]) {
+          const message = e.fieldErrors[field]
+          if (typeof message !== 'string' || !message) continue
+          setError(field,{type:'server',message})
+          shown = true
+        }
+        if (shown) return
       }
-    })}>
-      <Label>Vorname<Input data-focus required name="firstName" defaultValue={patient?.firstName} maxLength={100}/></Label>
-      <Label>Nachname<Input required name="lastName" defaultValue={patient?.lastName} maxLength={100}/></Label>
-      <Label>Geburtsdatum<Input type="date" name="birthDate" max={calendarDate()} required defaultValue={patient?.birthDate}/></Label>
-      <Label>Versicherung<Input name="insurance" list="insurance" defaultValue={patient?.insurance} maxLength={200} placeholder="Optional"/>
-        <datalist id="insurance"><option>Gesetzlich</option><option>Privat</option><option>Selbstzahler</option></datalist>
-      </Label>
-      <Label>Telefon<Input name="phone" type="tel" defaultValue={patient?.phone} maxLength={80}/></Label>
-      <Label>E-Mail-Adresse<Input name="email" type="email" defaultValue={patient?.email} maxLength={254}/></Label>
-      <Label className="wide">Anschrift<Input name="address" defaultValue={patient?.address} maxLength={500}/></Label>
+      const current = base && e.revisionFor(base.id)
+      if (!base || !current || !('firstName' in current)) throw e
+      identity.reset()
+      compare({current,mine:{...base,...values}})
+    }
+  }))
+  return <Modal title={base ? 'Stammdaten bearbeiten' : 'Neuer Patient'} onClose={cancel}>
+    {/* The duplicate notice has its own required, unregistered confirmation checkbox. */}
+    <Form ref={form} layout="grid" autoComplete="off" noValidate={!identity.review} inert={action.busy} onSubmit={submit}
+      onInput={e=>{edited(); if ((e.target as HTMLInputElement).name) identity.reset()}}>
+      <small className="wide">Vorname, Nachname und Geburtsdatum sind Pflichtfelder.</small>
+      <FormField label="Vorname" data-focus required maxLength={100} {...register('firstName')} error={errors.firstName?.message}/>
+      <FormField label="Nachname" required maxLength={100} {...register('lastName')} error={errors.lastName?.message}/>
+      <FormField label="Geburtsdatum" type="date" max={calendarDate()} required {...register('birthDate')} error={errors.birthDate?.message}/>
+      <FormField label="Versicherung" list="insurance" maxLength={200} {...register('insurance')} error={errors.insurance?.message}/>
+      <datalist id="insurance"><option>Gesetzlich</option><option>Privat</option><option>Selbstzahler</option></datalist>
+      <FormField label="Telefon" type="tel" maxLength={80} {...register('phone')} error={errors.phone?.message}/>
+      <FormField label="E-Mail-Adresse" type="email" maxLength={254} {...register('email')} error={errors.email?.message}/>
+      <FormField wide label="Anschrift" maxLength={500} {...register('address')} error={errors.address?.message}/>
       <DuplicateNotice review={identity.review} open={open}/>
-      <Actions onClose={cancel} action={action} label={patient ? 'Speichern' : 'Patient anlegen'}/>
+      <ErrorBox message={warning}/>
+      <Actions onClose={cancel} action={action} label={base ? 'Speichern' : 'Patient anlegen'}/>
     </Form>
   </Modal>
 }
@@ -175,8 +212,9 @@ function BookingForm({draft:initial, users, me, practice, close, saved, openPati
       saved(await api<Appointment>(url,draft.id?'PATCH':'POST',draft.id?{...data,revision:draft.revision}:
         {...data,seriesId:draft.seriesId,replacesId:draft.replacesId,waitlistId:fromList?.id}))
     } catch (e) {
-      if (!(e instanceof ApiError && e.status===409 && e.current)) throw e
-      compare({current:e.current as Appointment,mine:{...draft,...data} as Appointment})
+      const current = draft.id && e instanceof ApiError && e.revisionFor(draft.id)
+      if (!current || !('patientId' in current)) throw e
+      compare({current,mine:{...draft,...data} as Appointment})
     }
   }
   const sites=me && featureEnabled(me,'sites') && practice.travelMinutes!==undefined

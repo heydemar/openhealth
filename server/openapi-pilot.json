@@ -114,7 +114,7 @@
           "400": {"$ref": "#/components/responses/Invalid"},
           "401": {"$ref": "#/components/responses/Unauthorized"},
           "403": {"$ref": "#/components/responses/Forbidden"},
-          "409": {"$ref": "#/components/responses/PatientConflict"},
+          "409": {"$ref": "#/components/responses/PatientCreationConflict"},
           "413": {"$ref": "#/components/responses/TooLarge"},
           "415": {"$ref": "#/components/responses/Unsupported"},
           "500": {"$ref": "#/components/responses/Internal"}
@@ -676,7 +676,7 @@
     "responses": {
       "Invalid": {
         "description": "Ungültige Eingabe.",
-        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ValidationError"}}}
       },
       "Unauthorized": {
         "description": "Sitzung oder Sitzungsheader fehlt oder ist ungültig.",
@@ -692,33 +692,47 @@
       },
       "Conflict": {
         "description": "Konflikt mit dem gespeicherten Stand, der Belegung, dem Modulstatus oder der Vorgangskennung.",
-        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ConflictError"}}}
+      },
+      "PatientCreationConflict": {
+        "description": "Bei möglicher Dublette enthält current die sichtbaren Treffer zur Prüfung.",
+        "content": {"application/json": {"schema": {"oneOf": [
+          {"$ref": "#/components/schemas/DuplicatePatientError"},
+          {"$ref": "#/components/schemas/ConflictError"}
+        ]}}}
       },
       "PatientConflict": {
         "description": "current enthält bei veralteter Revision den aktuellen Stand und bei möglicher Dublette die zu prüfenden Treffer.",
-        "content": {
-          "application/json": {
-            "schema": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["error"],
-              "properties": {"error": {"type": "string"}, "current": {"oneOf": [{"$ref": "#/components/schemas/Patient"}, {"$ref": "#/components/schemas/DuplicateReview"}]}}
+        "content": {"application/json": {"schema": {"oneOf": [
+          {"$ref": "#/components/schemas/DuplicatePatientError"},
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["error", "code", "current"],
+            "properties": {
+              "error": {"type": "string"},
+              "code": {"const": "revision_conflict"},
+              "current": {"$ref": "#/components/schemas/Patient"}
             }
-          }
-        }
+          },
+          {"$ref": "#/components/schemas/ConflictError"}
+        ]}}}
       },
       "AppointmentConflict": {
         "description": "Bei veralteter Revision enthält current den aktuellen Stand. Bei anderen Konflikten fehlt current.",
-        "content": {
-          "application/json": {
-            "schema": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["error"],
-              "properties": {"error": {"type": "string"}, "current": {"$ref": "#/components/schemas/Appointment"}}
+        "content": {"application/json": {"schema": {"oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["error", "code", "current"],
+            "properties": {
+              "error": {"type": "string"},
+              "code": {"const": "revision_conflict"},
+              "current": {"$ref": "#/components/schemas/Appointment"}
             }
-          }
-        }
+          },
+          {"$ref": "#/components/schemas/ConflictError"}
+        ]}}}
       },
       "TooLarge": {
         "description": "Größenlimit für Anfrage oder Aktenkopie überschritten.",
@@ -744,6 +758,32 @@
         "required": ["error"],
         "properties": {"error": {"type": "string"}}
       },
+      "ValidationError": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error", "code"],
+        "properties": {
+          "error": {"type": "string"},
+          "code": {"const": "validation_error"},
+          "fieldErrors": {"type": "object", "additionalProperties": {"type": "string"}}
+        }
+      },
+      "ConflictError": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error", "code"],
+        "properties": {"error": {"type": "string"}, "code": {"const": "conflict"}}
+      },
+      "DuplicatePatientError": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error", "code", "current"],
+        "properties": {
+          "error": {"type": "string"},
+          "code": {"const": "duplicate_patient"},
+          "current": {"$ref": "#/components/schemas/DuplicateReview"}
+        }
+      },
       "CreatedId": {
         "type": "object",
         "additionalProperties": false,
@@ -755,12 +795,6 @@
         "additionalProperties": false,
         "required": ["kind", "token", "matches", "total"],
         "properties": {
-          "seriesId": {"$ref": "#/components/schemas/Id"},
-          "replacesId": {"$ref": "#/components/schemas/Id"},
-          "cancelledAt": {"type": "string", "format": "date-time"},
-          "cancelledBy": {"$ref": "#/components/schemas/Id"},
-          "cancellationReason": {"type": "string", "minLength": 1, "maxLength": 500},
-          "locked": {"const": true},
           "kind": {"const": "duplicates"},
           "token": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
           "matches": {"type": "array", "items": {"$ref": "#/components/schemas/PatientSummary"}, "maxItems": 10},
@@ -914,6 +948,12 @@
         "additionalProperties": false,
         "required": ["id", "revision", "patientId", "userId", "date", "start", "end", "type", "room", "notes", "status"],
         "properties": {
+          "seriesId": {"$ref": "#/components/schemas/Id"},
+          "replacesId": {"$ref": "#/components/schemas/Id"},
+          "cancelledAt": {"type": "string", "format": "date-time"},
+          "cancelledBy": {"$ref": "#/components/schemas/Id"},
+          "cancellationReason": {"type": "string", "minLength": 1, "maxLength": 500},
+          "locked": {"const": true},
           "id": {"$ref": "#/components/schemas/Id"},
           "revision": {"$ref": "#/components/schemas/Revision"},
           "patientId": {"$ref": "#/components/schemas/Id"},

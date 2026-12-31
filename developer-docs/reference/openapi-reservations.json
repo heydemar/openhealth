@@ -1,5 +1,5 @@
 {
-  "hash": "6fb146375523abd630d161391fb18f4e3fc7462c5b574943559f019acc958a06",
+  "hash": "d263aa65721845a7af697947164e86cb74f2a6083ae815f0706bce528ffe28f5",
   "english": {
     "/info/title": "Group reservations",
     "/info/description": "Use synthetic groups only. Activate a module with reservations and grant booking permissions individually. Save personal feedback through the standard entry endpoint with formId feedback and the current booking ID from the same record.",

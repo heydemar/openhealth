@@ -8,6 +8,7 @@ import {answer,networkPractice,note,question} from '../server/home-network-fixtu
 import {readJson} from '../server/data-protection.ts'
 import {readAnswer,readLetter,sealLetter,networkRoute} from '../shared/home-network.ts'
 import {inBrowser} from './exercises-browser-fixture.mjs'
+import {jsonDownload} from './json-download.mjs'
 
 const upload=(label,data,scope)=>scope.getByLabel(label).setInputFiles({
   name:'Probe.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data)),
@@ -121,7 +122,10 @@ test('OpenHealth Network · von der privaten Woche über die Patienten-App zur n
     await present()
     await transmit.click()
     await portal.getByText(/Eingang unklar/).waitFor()
-    const receipt=await download(portal,transmit,'Beleg')
+    const saved=await jsonDownload(portal,transmit)
+    assert.equal(saved.name,'Beleg.json')
+    assert.equal(saved.raw,JSON.stringify(dropped.file))
+    const receipt=JSON.parse(saved.raw)
     assert.deepEqual(dropped,{file:receipt})
     await upload('Verschlüsselter Beleg',receipt,home)
     await home.getByText('Antwort steht noch aus.').waitFor()

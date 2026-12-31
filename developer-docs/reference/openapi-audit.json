@@ -1,5 +1,5 @@
 {
-  "hash": "963bcd1a0b6af0080a37706198d147ebb3b6482ee904681e3939df336255f13c",
+  "hash": "fac96158cb804e759889a43323d31c3d80cfef59ff6a6988667b9bd055d06efd",
   "english": {
     "/info/title": "Audit log",
     "/info/description": "This schema 9 contract retains the array response. All operations require core.audit.read. Without core.patients.read, patient filters are disabled and both identifiers on patient events are hidden. The server logs each page read and each integrity check.",

@@ -9,6 +9,7 @@ if (!process.env.TEST_DATABASE_URL?.trim()) {
 
 const files = ['server','shared','web'].flatMap(dir =>
   readdirSync(dir, {recursive:true}).filter(file => file.endsWith('.test.ts')).map(file => dir + '/' + file))
+files.push('scripts/browser-suites.test.mjs')
 // Auto-discovery alone would also be green if a suite was accidentally deleted.
 const required = [
   'server/kim','server/video','server/session-protocol','server/upgrade18',

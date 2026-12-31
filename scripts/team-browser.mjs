@@ -5,10 +5,19 @@ import { mkdirSync } from 'node:fs'
 import { test } from 'node:test'
 import { testServer } from '../server/testing.ts'
 import { testProvider } from '../server/test-provider.ts'
+import {browserFixture} from './browser-fixture.mjs'
 
 const button = (page,name) => page.getByRole('button',{name,exact:true})
 const visible = locator => locator.waitFor({state:'visible'})
 const dest = 'output/playwright'
+
+test('Ein neuer Gastkontext übernimmt keine Teamsitzung',async t=>{
+  const newPage=await browserFixture(t,'https://praxis.example.invalid')
+  const lead=await newPage({session:{cookie:'openhealth_session=synthetisch'}})
+  const guest=await newPage()
+  assert.equal((await lead.context().cookies())[0].value,'synthetisch')
+  assert.deepEqual(await guest.context().cookies(),[])
+})
 
 test('Behandlungsteam auf Desktop und Tablet, Ausnahmeentzug und dokumentierte Prüfung', {timeout:90_000}, async t=>{
   const {url,login} = await testServer(t,false,testProvider,true)
@@ -23,19 +32,10 @@ test('Behandlungsteam auf Desktop und Tablet, Ausnahmeentzug und dokumentierte P
   const other=await post('/patients',{firstName:'Lina',lastName:'Testfall',birthDate:'1998-06-30'})
   await post('/patients/'+other.id+'/entries',{title:'Übergabe',content:'Zusätzlicher Termin am Dienstag'})
 
-  const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
-  const browser = await chromium.launch({headless:true,channel:process.env.BROWSER_CHANNEL || undefined})
-  t.after(()=>browser.close())
-  const errors = []
+  const newPage = await browserFixture(t,url)
   mkdirSync(dest,{recursive:true})
-  async function workstation(headers,tablet=false) {
-    const viewport=tablet ? {width:820,height:1180} : {width:1360,height:850}
-    const context = await browser.newContext({viewport,locale:'de-DE',hasTouch:tablet})
-    const [name,value] = headers.cookie.split('=')
-    await context.addCookies([{name,value,url:url+'/',httpOnly:true,sameSite:'Strict'}])
-    const page = await context.newPage()
-    page.setDefaultTimeout(10000)
-    page.on('pageerror',e=>errors.push(e.message))
+  async function workstation(session,tablet=false) {
+    const page = await newPage({session,...(tablet && {viewport:{width:820,height:1180},hasTouch:true})})
     await page.goto(new URL(url).origin)
     return page
   }
@@ -93,5 +93,4 @@ test('Behandlungsteam auf Desktop und Tablet, Ausnahmeentzug und dokumentierte P
   await lead.locator('.coverage-history summary').click()
   await visible(lead.getByText(/Geprüft .*Termin und Anlass überprüft/))
   await (await openRoster(1)).close()
-  assert.deepEqual(errors,[])
 })
