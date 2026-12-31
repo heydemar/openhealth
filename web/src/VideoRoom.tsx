@@ -76,14 +76,15 @@ function useVideoRoom({ guest, slot }: Props) {
           : { ...command, room: old?.room, generation: old?.generation }
       try {
         const timeout = AbortSignal.timeout(6000)
-        const result = slotId !== undefined
-          ? await api<VideoStatus>(
-              '/video/rooms/' + slotId,
-              'POST',
-              { client, revision, command: request },
-              timeout,
-            )
-          : await visitor({ client, token: guest, command: request }, timeout)
+        const result =
+          slotId !== undefined
+            ? await api<VideoStatus>(
+                '/video/rooms/' + slotId,
+                'POST',
+                { client, revision, command: request },
+                timeout,
+              )
+            : await visitor({ client, token: guest, command: request }, timeout)
         if (!live.current || serial !== last.current) return
         if (
           result.phase === 'empty' ||

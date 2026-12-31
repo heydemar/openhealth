@@ -69,14 +69,18 @@ export function PersonalAlert(props: Props) {
       if (h.rule.voice) window.speechSynthesis?.cancel()
     }
   }, [enabled, h.rule.voice])
-  const active = useMemo(() => enabled
-    ? h.appointments.filter(
-        (e) =>
-          !suppression(h, e) &&
-          (seen.current.has(e.signal.id) || isDue(alertTime(h, e), started, now)) &&
-          buttonActive(alertTime(h, e), now),
-      )
-    : [], [enabled, h, started, now])
+  const active = useMemo(
+    () =>
+      enabled
+        ? h.appointments.filter(
+            (e) =>
+              !suppression(h, e) &&
+              (seen.current.has(e.signal.id) || isDue(alertTime(h, e), started, now)) &&
+              buttonActive(alertTime(h, e), now),
+          )
+        : [],
+    [enabled, h, started, now],
+  )
   useEffect(() => {
     for (const entry of active) {
       if (seen.current.has(entry.signal.id) || !isDue(alertTime(h, entry), started, now)) continue
