@@ -29,7 +29,7 @@ export async function buildKit(title,include) {
       ...(files['entlassung.html']?['web/src/components/ui/dialog.tsx']:[]),
       'shared/portfolio.ts','shared/portfolio-format.ts','shared/portfolio-lock.ts','shared/portfolio-copy.ts',
       'shared/home-network.ts','shared/home-diary.ts','shared/home-intelligence.ts','shared/home-conversation.ts',
-      'shared/household.ts','shared/household-rules.ts','shared/household-office.ts','shared/household-rides.ts',
+      'shared/practice-time.ts','shared/household.ts','shared/household-rules.ts','shared/household-office.ts','shared/household-rides.ts',
       'shared/household-screen.ts','shared/household-bridge.ts',
       'web/portfolio/Household.tsx','web/portfolio/HouseholdSettings.tsx','web/portfolio/household.css',
       'web/portfolio/Rides.tsx','web/portfolio/RideFields.tsx','web/portfolio/rides.css',

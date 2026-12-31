@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Pure rule evaluation. The same code runs in the offline reader and the SDK.
 import {z} from 'zod'
+import {berlinTime, uniqueBerlinInstant} from './practice-time.js'
 import type {AppointmentFile} from './household-office.js'
 
 export const clockTime=z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/)
@@ -19,20 +20,17 @@ export const outputs={display:'Große Schaltfläche',voice:'Lokale Stimme',light
 export type Output=keyof typeof outputs
 export function requested(rule:Rule){return (Object.keys(outputs) as Output[]).filter(key=>rule[key])}
 export type WallTime={day:string,time:string}
-const berlin=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',hourCycle:'h23',
-  year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})
 export function wall(iso:string):WallTime {
-  const values=Object.fromEntries(berlin.formatToParts(new Date(iso)).map(p=>[p.type,p.value]))
-  return {day:[values.year,values.month,values.day].join('-'),time:values.hour+':'+values.minute}
+  const [day,time]=berlinTime(iso).split('T')
+  return {day,time}
 }
 export function instant({day,time}:WallTime) {
   // For the supported modern German calendar, reject skipped and ambiguous clock hours.
   if(day<'1970-01-01'||day>'9998-12-31'||!z.iso.date().safeParse(day).success||!clockTime.safeParse(time).success)
     throw Error('Datum und Uhrzeit prüfen. Unterstützt werden die Jahre 1970 bis 9998.')
-  const matches=['+01:00','+02:00'].map(offset=>new Date(day+'T'+time+':00'+offset).toISOString())
-    .filter(iso=>{const t=wall(iso);return t.day===day&&t.time===time})
-  if(matches.length!==1)throw Error('Uhrzeit bei der Zeitumstellung unklar. Bitte eine eindeutige Zeit vereinbaren.')
-  return matches[0]
+  const value=uniqueBerlinInstant(day+'T'+time)
+  if(!value)throw Error('Uhrzeit bei der Zeitumstellung unklar. Bitte eine eindeutige Zeit vereinbaren.')
+  return value
 }
 export const depart=(event:WallTime,minutes:number)=>new Date(Date.parse(instant(event))-minutes*60000).toISOString()
 export function isQuiet(rule:Rule,iso:string) {

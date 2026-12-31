@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react'
 import { ClipboardCheck, ContactRound, LockKeyhole, Plus, RefreshCw, Timer } from 'lucide-react'
 import type { PatientSummary, User } from '../../shared/types'
 import { Actions, api, Avatar, Empty, formatTimestamp, Loading, Modal, padDate, useAction, useQuery } from './common'
-import { ScopePatientPicker } from './SettingsCoverage'
+import { ScopePatientPicker } from './PatientPicker'
 import { ConfirmChange, SettingsTitle, type Saved } from './SettingsParts'
 
 type Access = Omit<PatientSummary,'id'> & {

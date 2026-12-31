@@ -1,3 +1,5 @@
+import { uniqueBerlinInstant } from './practice-time.js'
+export { berlinTime } from './practice-time.js'
 import type {PatientSummary} from './types.js'
 
 export interface DuplicateReview {
@@ -29,16 +31,8 @@ export function omittedItems(items:ReviewItem[],excluded:string[]) {
 }
 export type CopyPreview = {token:string, patient:PatientSummary, items:ReviewItem[]}
 
-// The entered time always refers to the practice, including on travelling
-// devices. Reject both missing and ambiguous wall times around DST changes.
-export function berlinTime(iso:string) {
-  return new Intl.DateTimeFormat('sv-SE',{
-    timeZone:'Europe/Berlin',dateStyle:'short',timeStyle:'short',hourCycle:'h23',
-  }).format(new Date(iso)).replace(' ','T')
-}
 export function fromBerlin(wall:string) {
-  const values = ['+01:00','+02:00'].map(zone=>new Date(wall+zone))
-    .filter(d=>Number.isFinite(d.getTime()) && berlinTime(d.toISOString())===wall)
-  if (values.length!==1) throw new Error('Bitte eine eindeutige Behandlungszeit außerhalb der Zeitumstellung wählen.')
-  return values[0].toISOString()
+  const value = uniqueBerlinInstant(wall)
+  if (!value) throw new Error('Bitte eine eindeutige Behandlungszeit außerhalb der Zeitumstellung wählen.')
+  return value
 }

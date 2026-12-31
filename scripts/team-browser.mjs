@@ -53,8 +53,8 @@ test('Behandlungsteam auf Desktop und Tablet, Ausnahmeentzug und dokumentierte P
   await visible(button(lead,'Testteam Nord bearbeiten'))
   await button(lead,'Behandlungsteam').click()
   await button(lead,'Patient zuordnen').click()
-  await dialog.getByRole('searchbox').fill('Testfall')
-  await button(dialog,'Lina Testfall · 19.03.1992').click()
+  await dialog.getByRole('combobox',{name:'Patient suchen'}).fill('Testfall')
+  await dialog.getByRole('option',{name:'Lina Testfall · 19.03.1992'}).click()
   await button(dialog,'Patient zuordnen').click()
   await visible(button(lead,'Entfernen'))
 
@@ -70,7 +70,7 @@ test('Behandlungsteam auf Desktop und Tablet, Ausnahmeentzug und dokumentierte P
   }
   await (await openRoster(1)).close()
   await button(lead,'Ausnahme erlauben').click()
-  await button(dialog,'Lina Testfall · 30.06.1998').click()
+  await dialog.getByRole('option',{name:'Lina Testfall · 30.06.1998'}).click()
   await dialog.locator('[name=minutes]').fill('20')
   await dialog.locator('[name=reason]').fill('Kurzfristige Übernahme der Behandlung')
   await button(dialog,'Ausnahme erlauben').click()
